@@ -1,0 +1,123 @@
+// ── Persistencia de tiendas para /admin (servidor) ───────────────
+// Backend 1 (recomendado): Supabase con SERVICE ROLE key — solo en servidor,
+//   jamás en el cliente. Respeta RLS (la service key la salta por diseño).
+// Backend 2 (fallback): copia en memoria de los datos semilla. Permite probar
+//   el panel en local/preview, pero los cambios NO persisten (Vercel es
+//   efímero). Se informa al admin con `backend: 'memory'`.
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { SEED_STORES } from '@/features/stores/seed-data'
+import type { Store } from '@/types'
+
+export type RepoBackend = 'supabase' | 'memory'
+
+const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+export const backend: RepoBackend = url && serviceKey ? 'supabase' : 'memory'
+
+function serviceClient(): SupabaseClient | null {
+  if (backend !== 'supabase') return null
+  return createClient(url as string, serviceKey as string, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
+// Fallback en memoria (por proceso)
+let memoryStores: Store[] | null = null
+const memInit = () => (memoryStores ??= SEED_STORES.map((s) => ({ ...s })))
+
+const mapRow = (r: Record<string, unknown>): Store => ({
+  id: String(r.id),
+  slug: String(r.slug ?? r.id),
+  name: String(r.name ?? ''),
+  offer: String(r.offer ?? ''),
+  description: String(r.description ?? ''),
+  category: String(r.category ?? 'otros') as Store['category'],
+  state: String(r.state ?? ''),
+  city: String(r.city ?? ''),
+  zone: String(r.zone ?? ''),
+  address: String(r.address ?? ''),
+  phone: String(r.phone ?? ''),
+  whatsapp: String(r.whatsapp ?? ''),
+  url: r.url ? String(r.url) : '',
+  plan: (r.plan as Store['plan']) ?? 'basico',
+  priority: Number(r.priority ?? 0),
+  active: Boolean(r.active ?? true),
+  rating: Number(r.rating ?? 5),
+  reviews: Number(r.reviews ?? 0),
+  since: Number(r.since ?? new Date().getFullYear()),
+  hours: String(r.hours ?? ''),
+  verified: Boolean(r.verified ?? false),
+  tags: Array.isArray(r.tags) ? (r.tags as string[]).map(String) : [],
+  logoColor: String(r.logo_color ?? r.logoColor ?? '#7C3AED'),
+  logoUrl: (r.logo_url ?? r.logoUrl ?? null) as string | null,
+})
+
+const toRow = (s: Partial<Store>) => ({
+  ...(s.slug !== undefined && { slug: s.slug }),
+  ...(s.name !== undefined && { name: s.name }),
+  ...(s.offer !== undefined && { offer: s.offer }),
+  ...(s.description !== undefined && { description: s.description }),
+  ...(s.category !== undefined && { category: s.category }),
+  ...(s.state !== undefined && { state: s.state }),
+  ...(s.city !== undefined && { city: s.city }),
+  ...(s.zone !== undefined && { zone: s.zone }),
+  ...(s.address !== undefined && { address: s.address }),
+  ...(s.phone !== undefined && { phone: s.phone }),
+  ...(s.whatsapp !== undefined && { whatsapp: s.whatsapp }),
+  ...(s.url !== undefined && { url: s.url }),
+  ...(s.plan !== undefined && { plan: s.plan }),
+  ...(s.priority !== undefined && { priority: s.priority }),
+  ...(s.active !== undefined && { active: s.active }),
+  ...(s.rating !== undefined && { rating: s.rating }),
+  ...(s.reviews !== undefined && { reviews: s.reviews }),
+  ...(s.since !== undefined && { since: s.since }),
+  ...(s.hours !== undefined && { hours: s.hours }),
+  ...(s.verified !== undefined && { verified: s.verified }),
+  ...(s.tags !== undefined && { tags: s.tags }),
+  ...(s.logoColor !== undefined && { logo_color: s.logoColor }),
+  ...(s.logoUrl !== undefined && { logo_url: s.logoUrl }),
+})
+
+export async function listStores(): Promise<{ backend: RepoBackend; stores: Store[] }> {
+  const sb = serviceClient()
+  if (sb) {
+    const { data, error } = await sb.from('stores').select('*').order('plan', { ascending: true }).order('priority', { ascending: false })
+    if (error) throw new Error(`Supabase: ${error.message}`)
+    return { backend: 'supabase', stores: (data ?? []).map(mapRow) }
+  }
+  return { backend: 'memory', stores: [...memInit()] }
+}
+
+export async function createStore(input: Omit<Store, 'id'>): Promise<{ backend: RepoBackend; store: Store }> {
+  const sb = serviceClient()
+  if (sb) {
+    const { data, error } = await sb.from('stores').insert(toRow(input)).select('*').single()
+    if (error) throw new Error(`Supabase: ${error.message}`)
+    return { backend: 'supabase', store: mapRow(data) }
+  }
+  const list = memInit()
+  const store: Store = { ...input, id: `mem-${Date.now().toString(36)}` }
+  list.push(store)
+  return { backend: 'memory', store }
+}
+
+export async function updateStore(id: string, patch: Partial<Omit<Store, 'id'>>): Promise<{ backend: RepoBackend; store?: Store }> {
+  const sb = serviceClient()
+  if (sb) {
+    const { data, error } = await sb.from('stores').update(toRow(patch)).eq('id', id).select('*').maybeSingle()
+    if (error) throw new Error(`Supabase: ${error.message}`)
+    return { backend: 'supabase', store: data ? mapRow(data) : undefined }
+  }
+  const list = memInit()
+  const idx = list.findIndex((s) => s.id === id)
+  if (idx === -1) return { backend: 'memory', store: undefined }
+  list[idx] = { ...list[idx], ...patch }
+  return { backend: 'memory', store: list[idx] }
+}
+
+/** Desactivación lógica (soft delete) — nunca borra datos. */
+export async function deactivateStore(id: string): Promise<{ backend: RepoBackend; ok: boolean }> {
+  const res = await updateStore(id, { active: false })
+  return { backend: res.backend, ok: Boolean(res.store) }
+}
