@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /historial
+Disallow: /favoritos
+
+Sitemap: https://nexotiendas.vercel.app/sitemap.xml

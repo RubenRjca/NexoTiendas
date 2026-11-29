@@ -1,0 +1,140 @@
+import type { Metadata } from 'next'
+import { Crown, Star, Store, Check, X as XIcon, Megaphone, TrendingUp, Network, MessageCircle, BadgePercent, MousePointerClick } from 'lucide-react'
+import { PublicarForm } from '@/features/publicar/publicar-form'
+import { PLANS, whatsappLink } from '@/lib/constants'
+import type { Plan } from '@/types'
+
+export const metadata: Metadata = {
+  title: 'Publicar mi tienda — Planes y suscripción',
+  description: 'Publica tu tienda o servicio en Nexo Tiendas: visibilidad nacional, posicionamiento prioritario en portada y categorías, y tráfico compartido con toda la red. Planes Básico, Destacado y VIP.',
+  alternates: { canonical: '/publicar' },
+}
+
+const PLAN_CARDS: { id: Plan; icon: typeof Store; highlight?: boolean; features: string[]; missing: string[] }[] = [
+  {
+    id: 'basico',
+    icon: Store,
+    features: ['Ficha completa en el listado general', 'Búsqueda por nombre, producto y ciudad', 'Botón de WhatsApp y enlace a tu web', 'Favoritos e historial para tus clientes'],
+    missing: ['Portada y recomendados', 'Sello Destacado / VIP'],
+  },
+  {
+    id: 'destacado',
+    icon: Star,
+    highlight: true,
+    features: ['Todo lo del plan Básico', 'Portada de tu categoría', 'Sello naranja “Destacado”', 'Posicionamiento prioritario en resultados', 'Prioridad de aprobación de cambios'],
+    missing: ['Sección Recomendados VIP en portada nacional'],
+  },
+  {
+    id: 'vip',
+    icon: Crown,
+    features: ['Todo lo del plan Destacado', 'Carrusel “Recomendados” en portada nacional', 'Sello VIP dorado con brillo', 'Banner destacado y botón VIP', 'Máxima prioridad en buscador y categorías', 'Informe mensual de visitas de tu ficha'],
+    missing: [],
+  },
+]
+
+const FAQ = [
+  { q: '¿Cuánto tarda en publicarse mi tienda?', a: 'Nuestro equipo valida tu solicitud en un máximo de 48 horas hábiles. Si nos escribes por WhatsApp con los datos completos, normalmente queda activa el mismo día.' },
+  { q: '¿Necesito tener página web para entrar?', a: 'No. Puedes publicar solo con tu WhatsApp y tu ubicación: la ficha funciona como tu vitrina. Si tienes web o catálogo, la enlazamos con el botón “Entrar a la Tienda”.' },
+  { q: '¿Cómo se renueva la suscripción?', a: 'Mensualmente por Pago Móvil, Zelle o transferencia. Sin permanencia: cancelas cuando quieras y tu ficha pasa al plan Básico o se desactiva, sin penalidad.' },
+  { q: '¿Qué significa el tráfico cruzado de la red?', a: 'Cada web/tienda creada en la red muestra el widget de Nexo Tiendas en su pie de página: quien compra en una tienda descubre todas las demás. Más ojos sobre tu negocio, gratis.' },
+  { q: '¿Puedo cambiar de plan después?', a: 'Claro. Subes de Básico a Destacado o VIP cuando quieras; el cambio se aplica al instante en portada y buscador.' },
+]
+
+export default function PublicarPage() {
+  return (
+    <div>
+      {/* Hero */}
+      <section className="relative overflow-hidden border-b border-noche/10 bg-noche py-14 text-papel dark:border-white/10">
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold/15 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.25em] text-gold">Publicar mi tienda</p>
+          <h1 className="mt-3 max-w-3xl font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+            Que te encuentren.<br />No que te busquen para siempre.
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-papel/85">
+            Miles de compradores usan Nexo Tiendas para decidir dónde comprar hoy. Tu vitrina en la red te da visibilidad nacional,
+            posicionamiento prioritario y el efecto red: <strong className="text-white">todas las tiendas te recomiendan</strong>.
+          </p>
+          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-papel/80">
+            <li className="inline-flex items-center gap-2"><Megaphone size={16} className="text-gold" aria-hidden /> Publicidad continua dentro de la app</li>
+            <li className="inline-flex items-center gap-2"><TrendingUp size={16} className="text-gold" aria-hidden /> Portada y categorías según tu plan</li>
+            <li className="inline-flex items-center gap-2"><Network size={16} className="text-gold" aria-hidden /> Tráfico compartido con toda la red</li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Planes */}
+      <section aria-labelledby="planes-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
+        <h2 id="planes-title" className="section-title text-center">Elige tu nivel de visibilidad</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-sm text-noche/65 dark:text-papel/70">Sin permanencia · Precios en USD (equivalente en bolívares BCV o Pago Móvil) · Cancela cuando quieras.</p>
+
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {PLAN_CARDS.map(({ id, icon: Icon, highlight, features, missing }) => (
+            <div
+              key={id}
+              className={`card relative flex flex-col p-6 ${highlight ? 'border-gold ring-2 ring-gold md:-translate-y-2 md:shadow-glow' : ''}`}
+            >
+              {highlight && (
+                <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-naranja to-gold px-4 py-1 font-display text-[10px] font-extrabold uppercase tracking-widest text-noche">
+                  Más popular
+                </span>
+              )}
+              <Icon size={30} className="text-naranja dark:text-gold" aria-hidden />
+              <h3 className="mt-3 font-display text-xl font-extrabold text-noche dark:text-white">{PLANS[id].label}</h3>
+              <p className="mt-0.5 text-xs text-noche/60 dark:text-papel/60">{PLANS[id].tagline}</p>
+              <p className="mt-4"><span className="font-display text-4xl font-extrabold text-noche dark:text-white">${PLANS[id].monthlyUsd}</span><span className="text-sm font-semibold text-noche/55 dark:text-papel/55"> / mes</span></p>
+              <ul className="mt-4 space-y-2 text-sm text-noche/80 dark:text-papel/85">
+                {features.map((f) => (
+                  <li key={f} className="flex items-start gap-2"><Check size={16} className="mt-0.5 shrink-0 text-emerald-500" aria-hidden /> {f}</li>
+                ))}
+                {missing.map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-noche/40 dark:text-papel/40"><XIcon size={16} className="mt-0.5 shrink-0" aria-hidden /> {f}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        {/* Formulario + lateral de beneficios */}
+        <div className="mt-12 grid gap-6 lg:grid-cols-5">
+          <div className="lg:col-span-3"><PublicarForm /></div>
+          <aside className="flex flex-col gap-4 lg:col-span-2">
+            <div className="card p-6">
+              <h3 className="font-display text-base font-extrabold text-noche dark:text-white">Por qué conviene suscribirse</h3>
+              <ul className="mt-3 space-y-3 text-sm text-noche/80 dark:text-papel/85">
+                <li className="flex items-start gap-2.5"><MousePointerClick size={17} className="mt-0.5 shrink-0 text-naranja dark:text-gold" aria-hidden /> <span><strong>Publicidad continua en la app</strong> que tus compradores ya usan para decidir dónde comprar.</span></li>
+                <li className="flex items-start gap-2.5"><BadgePercent size={17} className="mt-0.5 shrink-0 text-naranja dark:text-gold" aria-hidden /> <span><strong>Posicionamiento prioritario</strong> en portada, categorías y buscador según tu plan.</span></li>
+                <li className="flex items-start gap-2.5"><Network size={17} className="mt-0.5 shrink-0 text-naranja dark:text-gold" aria-hidden /> <span><strong>Tráfico cruzado</strong>: cada web creada en la red enlaza a Nexo Tiendas y te trae clientes.</span></li>
+              </ul>
+            </div>
+            <div className="card border-emerald-600/30 p-6">
+              <h3 className="font-display text-base font-extrabold text-noche dark:text-white">¿Prefieres hablar directo?</h3>
+              <p className="mt-1 text-sm text-noche/70 dark:text-papel/75">Nuestro equipo comercial responde en minutos por WhatsApp.</p>
+              <a href={whatsappLink('Hola Nexo Tiendas, quiero información de los planes para publicar mi negocio.')} target="_blank" rel="noopener noreferrer" className="btn-gold mt-4 w-full">
+                <MessageCircle size={18} aria-hidden /> Escribir por WhatsApp
+              </a>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" aria-labelledby="faq-title" className="border-t border-noche/10 bg-white/50 py-12 dark:border-white/10 dark:bg-noche-800/40">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 id="faq-title" className="section-title text-center !text-2xl">Preguntas frecuentes</h2>
+          <div className="mt-6 divide-y divide-noche/10 rounded-2xl border border-noche/10 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-noche-700/60">
+            {FAQ.map(({ q, a }) => (
+              <details key={q} className="group px-5 py-4">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-sm font-bold text-noche focus-visible:outline-none dark:text-white [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span aria-hidden className="text-naranja transition-transform duration-300 group-open:rotate-45 dark:text-gold">+</span>
+                </summary>
+                <p className="mt-2 text-sm leading-relaxed text-noche/75 dark:text-papel/80">{a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
