@@ -50,7 +50,7 @@ export function Header() {
             priority
             className="h-9 w-9 shrink-0 rounded-xl sm:h-11 sm:w-11"
           />
-          <span className="min-w-0 font-display leading-none">
+          <span className="hidden min-w-0 font-display leading-none min-[380px]:block">
             <span className="block truncate bg-gradient-to-r from-violet-400 via-fuchsia-400 to-gold bg-clip-text text-base font-extrabold tracking-tight text-transparent min-[400px]:text-lg sm:text-xl">NEXO</span>
             <span className="block text-[9px] font-bold tracking-[0.3em] text-naranja dark:text-gold min-[400px]:text-[11px] sm:text-xs">TIENDAS</span>
           </span>
