@@ -11,7 +11,7 @@ import type { JobJornada, Store } from '@/types'
 interface JobRow {
   id: string; store_slug: string; title: string; jornada: JobJornada
   category: string; state: string; city: string; salary: string | null
-  status: 'active' | 'closed'; published_at: string; expires_at: string
+  status: 'active' | 'closed' | 'suspended'; published_at: string; expires_at: string
 }
 
 const VIGENCIA = [
@@ -74,6 +74,12 @@ export function JobsManager({ stores }: { stores: Store[] }) {
     if (!window.confirm('¿Marcar esta vacante como cubierta/cerrada? Dejará de aparecer de inmediato.')) return
     const res = await fetch(`/api/admin/jobs/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'close' }) })
     if (res.ok) setRows((list) => list.map((r) => (r.id === id ? { ...r, status: 'closed' } : r)))
+  }
+
+  const reactivateJob = async (id: string) => {
+    if (!window.confirm('¿Reactivar esta vacante? Volverá a ser visible si aún no venció.')) return
+    const res = await fetch(`/api/admin/jobs/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reactivate' }) })
+    if (res.ok) setRows((list) => list.map((r) => (r.id === id ? { ...r, status: 'active' } : r)))
   }
 
   const activeStores = stores.filter((s) => s.active)
@@ -150,10 +156,15 @@ export function JobsManager({ stores }: { stores: Store[] }) {
                   <td className="max-w-[220px] truncate px-4 py-2.5 font-bold text-noche dark:text-white" title={r.title}>{r.title}</td>
                   <td className="px-4 py-2.5 text-noche/75 dark:text-papel/75">{r.store_slug}</td>
                   <td className="px-4 py-2.5 text-noche/75 dark:text-papel/75">{r.city}, {r.state}</td>
-                  <td className="px-4 py-2.5">{r.status === 'closed' ? <span className="font-bold text-red-500">Cerrada</span> : expired ? <span className="font-bold text-amber-600 dark:text-amber-400">Vencida</span> : <span className="font-bold text-emerald-600 dark:text-emerald-400">Activa</span>}</td>
+                  <td className="px-4 py-2.5">{r.status === 'suspended' ? <span className="font-bold text-red-600 dark:text-red-400">Suspendida · Fraude</span> : r.status === 'closed' ? <span className="font-bold text-red-500">Cerrada</span> : expired ? <span className="font-bold text-amber-600 dark:text-amber-400">Vencida</span> : <span className="font-bold text-emerald-600 dark:text-emerald-400">Activa</span>}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <span className="text-noche/65 dark:text-papel/65">{new Date(r.expires_at).toLocaleDateString('es-VE')}</span>
+                      {r.status === 'suspended' && (
+                        <button type="button" onClick={() => reactivateJob(r.id)} className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-400" title="Reactivar vacante; volverá a ser visible si no venció">
+                          Reactivar
+                        </button>
+                      )}
                       {r.status === 'active' && !expired && (
                         <button type="button" onClick={() => closeJob(r.id)} className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-400" title="Marcar como cubierta y ocultar de inmediato">
                           <span className="inline-flex items-center gap-1"><BadgeCheck size={11} aria-hidden />Vacante Cubierta</span>

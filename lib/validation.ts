@@ -283,3 +283,50 @@ export function validateJobPosting(input: Record<string, unknown>): {
     value: { storeSlug, title, description, jornada, category, state, city, salary: salaryRaw || null, expiresAt: new Date(t).toISOString() },
   }
 }
+
+// ── v3 · Reporte de fraude (anti-abuso, validado cliente y servidor) ──
+import type { FraudReason } from '@/types'
+import { FRAUD_REASONS } from '@/lib/constants'
+
+export interface FraudReportInput {
+  targetType: 'store' | 'job'
+  /** Slug de la tienda (targetType='store') */
+  storeSlug?: string
+  /** ID uuid de la vacante (targetType='job') */
+  jobId?: string
+  reason: FraudReason
+  comment?: string | null
+}
+
+const ID_RE = /^[A-Za-z0-9-]{3,40}$/
+const SLUG_RE = /^[a-z0-9-]{2,80}$/
+
+export function validateFraudReport(input: Record<string, unknown>): {
+  ok: boolean
+  errors: FieldErrors
+  value?: FraudReportInput
+} {
+  const errors: FieldErrors = {}
+  const targetType = input.targetType === 'job' ? 'job' : input.targetType === 'store' ? 'store' : null
+  const reason = typeof input.reason === 'string' && (FRAUD_REASONS as string[]).includes(input.reason) ? (input.reason as FraudReason) : null
+  const comment = sanitizeText(input.comment ?? '', 400)
+  const storeSlug = targetType === 'store' ? sanitizeText(input.storeSlug, 80) : ''
+  const jobId = targetType === 'job' ? sanitizeText(input.jobId, 40) : ''
+
+  if (!targetType) errors.targetType = 'Destino de reporte inválido.'
+  if (!reason) errors.reason = 'Selecciona el motivo.'
+  if (targetType === 'store' && !SLUG_RE.test(storeSlug)) errors.storeSlug = 'Tienda inválida.'
+  if (targetType === 'job' && !ID_RE.test(jobId)) errors.jobId = 'Vacante inválida.'
+
+  if (Object.keys(errors).length > 0 || !targetType || !reason) return { ok: false, errors }
+  return {
+    ok: true,
+    errors: {},
+    value: {
+      targetType,
+      ...(targetType === 'store' ? { storeSlug } : { jobId }),
+      reason,
+      comment: comment || null,
+    },
+  }
+}

@@ -1,9 +1,12 @@
 // ── Línea compacta de redes y canales del negocio ───────────────
 // URLs validadas (http/https) en cliente y servidor; javascript:/data: jamás.
 // Íconos de marca como SVG inline simplificados (lucide no trae brand icons).
+// v3: toda salida pasa por el Interstitial de Seguridad.
+'use client'
 import { Globe, MessageCircle } from 'lucide-react'
 import type { Store } from '@/types'
 import { sanitizeUrl } from '@/lib/validation'
+import { SecureExternalLink } from '@/components/secure-external-link'
 
 const iconProps = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true }
 const filled = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': true }
@@ -38,9 +41,9 @@ export function SocialLinks({ store }: { store: Pick<Store, 'whatsapp' | 'instag
   return (
     <div className="flex items-center gap-2" aria-label="Redes y canales del negocio">
       {items.map((i) => (
-        <a key={i.key} href={i.href} target="_blank" rel="noopener noreferrer" aria-label={i.label} title={i.label} className={btn}>
+        <SecureExternalLink key={i.key} href={i.href} ariaLabel={`${i.label} (se abrirá un aviso de seguridad)`} title={i.label} className={btn}>
           {i.node}
-        </a>
+        </SecureExternalLink>
       ))}
     </div>
   )

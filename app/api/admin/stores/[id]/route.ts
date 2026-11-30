@@ -13,7 +13,7 @@ function requireAdmin(request: NextRequest) {
   return verifyAdminToken(request.cookies.get(ADMIN_COOKIE)?.value).ok
 }
 
-const PLAN_ONLY = new Set(['plan', 'priority', 'active', 'verified'])
+const PLAN_ONLY = new Set(['plan', 'priority', 'active', 'verified', 'verifiedTier', 'status'])
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   if (!requireAdmin(request)) {
@@ -53,6 +53,21 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       }
       if (patch.active !== undefined) quick.active = Boolean(patch.active)
       if (patch.verified !== undefined) quick.verified = Boolean(patch.verified)
+      if (patch.verifiedTier !== undefined) {
+        const t = String(patch.verifiedTier)
+        if (!['none', 'verified', 'physical'].includes(t)) {
+          return NextResponse.json({ ok: false, error: 'Nivel inválido (none | verified | physical).' }, { status: 422 })
+        }
+        quick.verifiedTier = t as Store['verifiedTier']
+      }
+      if (patch.status !== undefined) {
+        const t = String(patch.status)
+        if (!['active', 'pending_review', 'suspended'].includes(t)) {
+          return NextResponse.json({ ok: false, error: 'Estado inválido (active | pending_review | suspended).' }, { status: 422 })
+        }
+        quick.status = t as Store['status']
+        if (t === 'active') quick.suspendedReason = null
+      }
       const { backend, store } = await updateStore(id, quick)
       if (!store) return NextResponse.json({ ok: false, error: 'Tienda no encontrada.' }, { status: 404 })
       return NextResponse.json({ ok: true, backend, store })
@@ -75,6 +90,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       logoUrl: v.logoUrl, tags: v.tags, active: v.active,
       instagram: v.instagram, tiktok: v.tiktok, facebook: v.facebook, originType: v.originType,
       verified: patch.verified === undefined ? current.verified : Boolean(patch.verified),
+      verifiedTier: (patch.verifiedTier as Store['verifiedTier']) ?? current.verifiedTier,
+      status: (patch.status as Store['status']) ?? current.status,
     })
     return NextResponse.json({ ok: true, backend, store })
   } catch (err) {

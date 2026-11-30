@@ -31,7 +31,9 @@ const haystackOf = (s: Store): string =>
   normalizeForSearch(
     [
       s.name, s.offer, s.description, s.category, s.state, s.city, s.zone,
-      s.address, s.tags.join(' '), s.verified ? 'verificado verificada' : '',
+      s.address, s.tags.join(' '),
+      s.verified ? 'verificado verificada' : '',
+      (s.verifiedTier ?? (s.verified ? 'verified' : 'none')) === 'physical' ? 'física auditada fisica auditada local comprobado' : '',
     ].join(' '),
   )
 
@@ -54,7 +56,7 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
   const tokens = normalizeForSearch(filters.query).split(' ').filter(Boolean)
 
   return stores
-    .filter((s) => s.active)
+    .filter((s) => s.active && (s.status ?? 'active') === 'active')
     .filter((s) => (filters.verifiedOnly ? s.verified : true))
     .filter((s) => (filters.category === 'all' ? true : s.category === filters.category))
     .filter((s) => (filters.state === 'all' ? true : s.state === filters.state))
@@ -81,7 +83,7 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
 /** Destacados de portada (VIP y Destacado), ordenados por plan y prioridad. */
 export function featuredStores(stores: Store[]): Store[] {
   return stores
-    .filter((s) => s.active && s.plan !== 'basico')
+    .filter((s) => s.active && (s.status ?? 'active') === 'active' && s.plan !== 'basico')
     .sort((a, b) => PLAN_WEIGHT[b.plan] - PLAN_WEIGHT[a.plan] || b.priority - a.priority || b.rating - a.rating)
 }
 

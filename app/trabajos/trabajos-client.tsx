@@ -3,8 +3,11 @@
 // Toda consulta pública filtra status=active y expires_at > now(): cero
 // anuncios viejos. Filtros: búsqueda, estado/ciudad y jornada.
 import { useEffect, useMemo, useState } from 'react'
+import { ReportFraudButton } from '@/components/report-fraud-button'
+import { SecureExternalLink } from '@/components/secure-external-link'
 import Link from 'next/link'
 import { BadgeCheck, Briefcase, Clock, Loader2, MapPin, MessageCircle, Search, Sparkles } from 'lucide-react'
+import { VerifiedBadge } from '@/components/verified-badge'
 import { fetchJobs, timeLeft, isRecent } from '@/lib/feed'
 import { JOB_JORNADA_LABEL, VE_LOCATIONS, VE_STATES } from '@/lib/constants'
 import type { JobPosting, JobJornada } from '@/types'
@@ -110,12 +113,14 @@ export function TrabajosClient() {
                     <Link href={`/tienda/${j.storeSlug}`} className="inline-flex max-w-full items-center gap-1.5 text-xs font-bold text-naranja transition hover:opacity-80 dark:text-gold">
                       <span className="truncate">{j.storeName}</span>
                       {j.storeVerified && <BadgeCheck size={13} className="shrink-0 text-emerald-500" aria-label="Tienda verificada" />}
+                      <VerifiedBadge tier={j.storeTier ?? (j.storeVerified ? 'verified' : 'none')} className="shrink-0" />
                     </Link>
                     <p className="text-[10px] text-noche/50 dark:text-papel/50">Quien contrata</p>
+                    <div className="mt-1"><ReportFraudButton targetType="job" jobId={j.id} compact /></div>
                   </div>
-                  <a href={wa(j)} target="_blank" rel="noopener noreferrer" className="btn-gold shrink-0 !px-4 !py-2 text-xs">
+                  <SecureExternalLink href={wa(j)} className="btn-gold shrink-0 !px-4 !py-2 text-xs" title="Postular por WhatsApp">
                     <MessageCircle size={14} aria-hidden /> Postular
-                  </a>
+                  </SecureExternalLink>
                 </div>
               </li>
             )

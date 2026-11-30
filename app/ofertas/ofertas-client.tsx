@@ -94,9 +94,9 @@ export function OfertasClient() {
                   </Link>
                   <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-noche/50 dark:text-papel/50">{timeLeft(a.expiresAt)}{isRecent(a.publishedAt) ? ' · Nuevo' : ''}</span>
                 </div>
-                {a.storeVerified && (
-                  <div className="mt-2 border-t border-noche/10 pt-2 dark:border-white/10"><VerifiedBadge /></div>
-                )}
+                <div className="mt-2 border-t border-noche/10 pt-2 dark:border-white/10">
+                  <VerifiedBadge tier={a.storeTier ?? (a.storeVerified ? 'verified' : 'none')} />
+                </div>
               </div>
             </li>
           ))}

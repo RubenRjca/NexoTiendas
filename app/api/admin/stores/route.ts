@@ -70,13 +70,17 @@ export async function POST(request: NextRequest) {
     url: v.url ?? 'https://www.example.com',
     plan: v.plan,
     priority: v.priority,
-    active: v.active,
+    active: false, // hasta aprobación (status pending_review)
     rating: 5,
     reviews: 0,
     since: new Date().getFullYear(),
     hours: v.hours || 'Lun–Sáb 8:00–18:00',
     verified: false,
     verifiedAt: null,
+    verifiedTier: 'none',
+    // v3: las altas desde /admin entran en revisión y NO son públicas hasta
+    // que administración las apruebe (botón "Aprobar" en el panel).
+    status: 'pending_review',
     originType: v.originType,
     instagram: v.instagram,
     tiktok: v.tiktok,

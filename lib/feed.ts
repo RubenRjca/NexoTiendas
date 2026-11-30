@@ -6,18 +6,22 @@ import { getSupabaseBrowser, isSupabaseConfigured } from '@/lib/supabase'
 import { DEMO_ANNOUNCEMENTS, DEMO_JOBS } from '@/features/feed/demo-data'
 import type { StoreAnnouncement, JobPosting, Plan } from '@/types'
 
-interface StoreMini { slug: string; name: string; verified: boolean; plan: Plan; whatsapp: string }
+interface StoreMini { slug: string; name: string; verified: boolean; tier: 'none' | 'verified' | 'physical'; plan: Plan; whatsapp: string; active: boolean }
 
 async function fetchStoreMinis(slugs: string[]): Promise<Map<string, StoreMini>> {
   const map = new Map<string, StoreMini>()
   if (slugs.length === 0) return map
   const sb = getSupabaseBrowser()
   if (!sb) return map
-  const { data } = await sb.from('stores').select('slug, name, verified, plan, whatsapp').in('slug', slugs)
+  const { data } = await sb.from('stores').select('slug, name, verified, verification_tier, plan, whatsapp, status').in('slug', slugs)
   for (const row of data ?? []) {
+    const rec = row as Record<string, unknown>
     map.set(String(row.slug), {
       slug: String(row.slug), name: String(row.name ?? ''), verified: Boolean(row.verified),
+      tier: (rec.verification_tier as string) === 'verified' || (rec.verification_tier as string) === 'physical' ? (rec.verification_tier as 'verified' | 'physical') : (row.verified ? 'verified' : 'none'),
       plan: (row.plan as Plan) ?? 'basico', whatsapp: String(row.whatsapp ?? '').replace(/\D/g, ''),
+      // v3: tiendas suspendidas/en revisión no aparecen en feed público
+      active: (row as Record<string, unknown>).status === undefined || String(row.status) === 'active',
     })
   }
   return map
@@ -39,10 +43,10 @@ export async function fetchAnnouncements(): Promise<{ items: StoreAnnouncement[]
         const items: StoreAnnouncement[] = []
         for (const row of data) {
           const store = minis.get(String(row.store_slug))
-          if (!store) continue // tienda inactiva o inexistente: no se muestra
+          if (!store || !store.active) continue // tienda suspendida/en revisión/inexistente: no se muestra
           items.push({
             id: String(row.id), storeSlug: store.slug, storeName: store.name,
-            storeVerified: store.verified, storePlan: store.plan,
+            storeVerified: store.verified, storeTier: store.tier, storePlan: store.plan,
             type: row.type === 'prize' ? 'prize' : 'promo',
             title: String(row.title), description: String(row.description ?? ''),
             imageUrl: (row.image_url as string | null) ?? null,
@@ -75,10 +79,10 @@ export async function fetchJobs(): Promise<{ items: JobPosting[]; source: 'live'
         const items: JobPosting[] = []
         for (const row of data) {
           const store = minis.get(String(row.store_slug))
-          if (!store) continue
+          if (!store || !store.active) continue // suspendida/en revisión: no se muestra
           items.push({
             id: String(row.id), storeSlug: store.slug, storeName: store.name,
-            storeVerified: store.verified, storeWhatsapp: store.whatsapp,
+            storeVerified: store.verified, storeTier: store.tier, storeWhatsapp: store.whatsapp,
             title: String(row.title), description: String(row.description ?? ''),
             jornada: row.jornada as JobPosting['jornada'], category: String(row.category ?? 'general'),
             state: String(row.state ?? ''), city: String(row.city ?? ''),

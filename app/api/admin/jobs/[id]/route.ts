@@ -1,4 +1,4 @@
-// /api/admin/jobs/[id] — PATCH { action: 'close' } → “Vacante Cubierta / Cerrar”
+// /api/admin/jobs/[id] — PATCH { action: 'close' | 'reactivate' } → cerrar / reactivar vacante
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { verifyAdminToken, ADMIN_COOKIE } from '@/lib/admin-auth'
@@ -21,23 +21,27 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
   let body: unknown
   try { body = await request.json() } catch { return NextResponse.json({ ok: false, error: 'Cuerpo de petición inválido.' }, { status: 400 }) }
   const action = (body as Record<string, unknown>)?.action
-  if (action !== 'close') return NextResponse.json({ ok: false, error: 'Acción inválida (solo "close").' }, { status: 422 })
+  if (action !== 'close' && action !== 'reactivate') return NextResponse.json({ ok: false, error: 'Acción inválida (close|reactivate).' }, { status: 422 })
 
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return NextResponse.json({ ok: false, error: 'Supabase no está configurado.' }, { status: 503 })
   const sb = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+  const update =
+    action === 'close'
+      ? { status: 'closed', closed_at: new Date().toISOString() }
+      : { status: 'active', closed_at: null }
   const { data, error } = await sb
     .from('job_postings')
-    .update({ status: 'closed', closed_at: new Date().toISOString() })
+    .update(update)
     .eq('id', id)
-    .eq('status', 'active')
+    .in('status', action === 'close' ? ['active'] : ['suspended', 'closed'])
     .select('id')
     .maybeSingle()
   if (error) {
     console.error('Error cerrando vacante:', error.message)
     return NextResponse.json({ ok: false, error: 'No se pudo cerrar la vacante.' }, { status: 500 })
   }
-  if (!data) return NextResponse.json({ ok: false, error: 'Vacante no encontrada o ya estaba cerrada.' }, { status: 404 })
+  if (!data) return NextResponse.json({ ok: false, error: 'Vacante no encontrada o no requería esa acción.' }, { status: 404 })
   return NextResponse.json({ ok: true })
 }

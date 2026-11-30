@@ -4,12 +4,13 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import {
   ShieldCheck, LogOut, Search, Plus, Pencil, Power, X, Save, Loader2, AlertCircle,
-  Crown, Star, Store as StoreIcon, Database, MemoryStick, BadgeCheck,
+  Crown, Star, Store as StoreIcon, Database, MemoryStick, ShieldAlert,
 } from 'lucide-react'
 import { PhotosManager } from '@/components/admin/photos-manager'
 import { AnnouncementsManager } from '@/components/admin/announcements-manager'
 import { JobsManager } from '@/components/admin/jobs-manager'
-import { VE_STATES, VE_LOCATIONS, CATEGORIES } from '@/lib/constants'
+import { VE_STATES, VE_LOCATIONS, CATEGORIES, STORE_STATUS_LABEL } from '@/lib/constants'
+import { AntiFraudPanel } from '@/components/admin/anti-fraud-panel'
 import { StoreMonogram } from '@/components/store-monogram'
 import type { CategoryId, Plan, Store } from '@/types'
 
@@ -38,10 +39,12 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
 
   const stats = useMemo(() => ({
     total: stores.length,
-    activas: stores.filter((s) => s.active).length,
+    activas: stores.filter((s) => (s.status ?? (s.active ? 'active' : 'suspended')) === 'active').length,
     vip: stores.filter((s) => s.plan === 'vip' && s.active).length,
     destacado: stores.filter((s) => s.plan === 'destacado' && s.active).length,
     basico: stores.filter((s) => s.plan === 'basico' && s.active).length,
+    revision: stores.filter((s) => (s.status ?? 'active') === 'pending_review').length,
+    suspendidas: stores.filter((s) => (s.status ?? 'active') === 'suspended').length,
   }), [stores])
 
   const filtered = useMemo(() => {
@@ -117,13 +120,15 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
       </div>
 
       {/* Estadísticas */}
-      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         {[
           ['Total', stats.total, StoreIcon],
           ['Activas', stats.activas, ShieldCheck],
           ['VIP', stats.vip, Crown],
           ['Destacadas', stats.destacado, Star],
           ['Básicas', stats.basico, StoreIcon],
+          ['En revisión', stats.revision, ShieldAlert],
+          ['Suspendidas', stats.suspendidas, ShieldAlert],
         ].map(([label, value, Icon]) => {
           const I = Icon as typeof StoreIcon
           return (
@@ -135,6 +140,8 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
           )
         })}
       </dl>
+
+      <AntiFraudPanel />
 
       {error && (
         <p role="alert" className="mt-4 flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-600 dark:text-red-400">
@@ -155,77 +162,113 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
       {/* Listado */}
       <div className="mt-4 overflow-hidden rounded-2xl border border-noche/10 dark:border-white/10">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-noche text-[10px] font-bold uppercase tracking-widest text-gold dark:bg-noche-800">
               <tr>
                 <th scope="col" className="px-4 py-3">Negocio</th>
                 <th scope="col" className="px-4 py-3">Ubicación</th>
                 <th scope="col" className="px-4 py-3">Plan</th>
                 <th scope="col" className="px-4 py-3">Prioridad</th>
-                <th scope="col" className="px-4 py-3">Activa</th>
-                <th scope="col" className="px-4 py-3">Verif.</th>
+                <th scope="col" className="px-4 py-3">Estado</th>
+                <th scope="col" className="px-4 py-3">Confianza</th>
                 <th scope="col" className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-noche/10 bg-white dark:divide-white/10 dark:bg-noche-700/60">
-              {filtered.map((s) => (
-                <tr key={s.id} className={!s.active ? 'opacity-55' : undefined}>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <StoreMonogram name={s.name} color={s.logoColor} logoUrl={s.logoUrl} size={40} />
-                      <div className="min-w-0">
-                        <p className="max-w-[180px] truncate font-display text-[13px] font-bold text-noche dark:text-white">{s.name}</p>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-noche/50 dark:text-papel/50">{s.category}</p>
+              {filtered.map((s) => {
+                const st = (s.status ?? (s.active ? 'active' : 'suspended')) as 'active' | 'pending_review' | 'suspended'
+                const tier = s.verifiedTier ?? (s.verified ? 'verified' : 'none')
+                const stCls =
+                  st === 'active'
+                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                    : st === 'pending_review'
+                      ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                      : 'bg-red-500/10 text-red-700 dark:text-red-400'
+                return (
+                  <tr key={s.id} className={st === 'suspended' ? 'bg-red-500/5 opacity-70' : st === 'pending_review' ? 'bg-amber-500/5' : undefined}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <StoreMonogram name={s.name} color={s.logoColor} logoUrl={s.logoUrl} size={40} />
+                        <div className="min-w-0">
+                          <p className="max-w-[180px] truncate font-display text-[13px] font-bold text-noche dark:text-white">{s.name}</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-noche/50 dark:text-papel/50">{s.category}</p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-noche/75 dark:text-papel/75">{s.city}, {s.state}</td>
-                  <td className="px-4 py-3">
-                    <select
-                      aria-label={`Plan de ${s.name}`}
-                      value={s.plan}
-                      disabled={busyId === s.id}
-                      onChange={(e) => patchStore(s.id, { plan: e.target.value })}
-                      className="rounded-lg border border-noche/15 bg-transparent px-2 py-1.5 text-xs font-bold dark:border-white/15"
-                    >
-                      <option value="basico">Básico</option>
-                      <option value="destacado">Destacado</option>
-                      <option value="vip">VIP</option>
-                    </select>
-                  </td>
-                  <td className="px-4 py-3">
-                    <input
-                      type="number" min={0} max={999} inputMode="numeric"
-                      aria-label={`Prioridad de ${s.name}`}
-                      defaultValue={s.priority}
-                      disabled={busyId === s.id}
-                      onBlur={(e) => { const n = Number(e.target.value); if (n !== s.priority) patchStore(s.id, { priority: n }) }}
-                      className="w-16 rounded-lg border border-noche/15 bg-transparent px-2 py-1.5 text-xs dark:border-white/15"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <button
-                      type="button" role="switch" aria-checked={s.active} aria-label={`${s.active ? 'Desactivar' : 'Activar'} ${s.name}`}
-                      disabled={busyId === s.id}
-                      onClick={() => patchStore(s.id, { active: !s.active })}
-                      className={`relative h-6 w-11 rounded-full transition ${s.active ? 'bg-emerald-500' : 'bg-noche/20 dark:bg-white/20'}`}
-                    >
-                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${s.active ? 'left-[22px]' : 'left-0.5'}`} />
-                    </button>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1.5">
-                      {busyId === s.id && <Loader2 size={15} className="animate-spin text-naranja dark:text-gold" aria-hidden />}
-                      <button type="button" onClick={() => patchStore(s.id, { verified: !s.verified })} disabled={busyId === s.id} aria-pressed={s.verified} aria-label={s.verified ? `Quitar verificación a ${s.name}` : `Verificar ${s.name}`} title={s.verified ? 'Verificada — clic para revocar' : 'Verificar tienda'} className={`rounded-lg p-2 transition ${s.verified ? 'text-emerald-500 hover:bg-emerald-500/10' : 'text-noche/35 hover:bg-emerald-500/10 hover:text-emerald-500 dark:text-papel/35'}`}><BadgeCheck size={16} aria-hidden /></button>
-                      <button type="button" onClick={() => setModal({ mode: 'edit', store: s })} aria-label={`Editar ${s.name}`} className="rounded-lg p-2 text-noche/60 transition hover:bg-noche/5 hover:text-naranja dark:text-papel/60 dark:hover:bg-white/5 dark:hover:text-gold"><Pencil size={16} aria-hidden /></button>
-                      <button type="button" onClick={() => deactivate(s)} aria-label={`Desactivar ${s.name}`} className="rounded-lg p-2 text-noche/60 transition hover:bg-red-500/10 hover:text-red-500 dark:text-papel/60"><Power size={16} aria-hidden /></button>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-emerald-600 dark:text-emerald-400"><BadgeCheck size={12} aria-hidden />Sí</span> : <span className="text-[10px] font-bold uppercase tracking-wide text-noche/40 dark:text-papel/40">No</span>}</td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-noche/75 dark:text-papel/75">{s.city}, {s.state}</td>
+                    <td className="px-4 py-3">
+                      <select
+                        aria-label={`Plan de ${s.name}`}
+                        value={s.plan}
+                        disabled={busyId === s.id}
+                        onChange={(e) => patchStore(s.id, { plan: e.target.value })}
+                        className="rounded-lg border border-noche/15 bg-transparent px-2 py-1.5 text-xs font-bold dark:border-white/15"
+                      >
+                        <option value="basico">Básico</option>
+                        <option value="destacado">Destacado</option>
+                        <option value="vip">VIP</option>
+                      </select>
+                    </td>
+                    <td className="px-4 py-3">
+                      <input
+                        type="number" min={0} max={999} inputMode="numeric"
+                        aria-label={`Prioridad de ${s.name}`}
+                        defaultValue={s.priority}
+                        disabled={busyId === s.id}
+                        onBlur={(e) => { const n = Number(e.target.value); if (n !== s.priority) patchStore(s.id, { priority: n }) }}
+                        className="w-16 rounded-lg border border-noche/15 bg-transparent px-2 py-1.5 text-xs dark:border-white/15"
+                      />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide ${stCls}`}>
+                          {STORE_STATUS_LABEL[st]}
+                        </span>
+                        {st === 'pending_review' && (
+                          <button type="button" disabled={busyId === s.id} onClick={() => patchStore(s.id, { status: 'active' })} className="rounded-lg bg-emerald-600 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-white transition hover:bg-emerald-700 disabled:opacity-50">
+                            Aprobar y publicar
+                          </button>
+                        )}
+                        {st === 'suspended' && (
+                          <button type="button" disabled={busyId === s.id} onClick={() => patchStore(s.id, { status: 'active' })} className="rounded-lg border border-amber-500/50 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 transition hover:bg-amber-500/10 disabled:opacity-50 dark:text-amber-400">
+                            Reactivar
+                          </button>
+                        )}
+                        {st === 'active' && (
+                          <button type="button" disabled={busyId === s.id} onClick={() => patchStore(s.id, { status: 'suspended' })} className="text-[9px] font-bold uppercase tracking-wide text-noche/40 underline underline-offset-2 transition hover:text-red-600 dark:text-papel/40 dark:hover:text-red-400">
+                            Suspender
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <label className="sr-only" htmlFor={`tier-${s.id}`}>Nivel de confianza de {s.name}</label>
+                      <select
+                        id={`tier-${s.id}`}
+                        value={tier}
+                        disabled={busyId === s.id}
+                        aria-label={`Nivel de confianza de ${s.name}`}
+                        onChange={(e) => patchStore(s.id, { verifiedTier: e.target.value })}
+                        className="rounded-lg border border-noche/15 bg-transparent px-2 py-1.5 text-xs font-bold dark:border-white/15"
+                      >
+                        <option value="none">Perfil registrado</option>
+                        <option value="verified">Verificada ✓</option>
+                        <option value="physical">Física auditada ★</option>
+                      </select>
+                      {tier === 'none' && <p className="mt-1 max-w-[120px] text-[9px] font-semibold leading-tight text-amber-700/85 dark:text-amber-400/85">Verifica antes de realizar pagos</p>}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {busyId === s.id && <Loader2 size={15} className="animate-spin text-naranja dark:text-gold" aria-hidden />}
+                        <button type="button" onClick={() => setModal({ mode: 'edit', store: s })} aria-label={`Editar ${s.name}`} className="rounded-lg p-2 text-noche/60 transition hover:bg-noche/5 hover:text-naranja dark:text-papel/60 dark:hover:bg-white/5 dark:hover:text-gold"><Pencil size={16} aria-hidden /></button>
+                        <button type="button" onClick={() => deactivate(s)} aria-label={`Suspender ${s.name}`} title="Suspender (no borra datos; puedes reactivar)" className="rounded-lg p-2 text-noche/60 transition hover:bg-red-500/10 hover:text-red-500 dark:text-papel/60"><Power size={16} aria-hidden /></button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
               {filtered.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-sm text-noche/55 dark:text-papel/55">Ninguna tienda coincide con “{query}”.</td></tr>
+                <tr><td colSpan={7} className="px-4 py-10 text-center text-sm text-noche/55 dark:text-papel/55">Ninguna tienda coincide con “{query}”.</td></tr>
               )}
             </tbody>
           </table>

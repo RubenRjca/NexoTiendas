@@ -62,6 +62,9 @@ export function Footer() {
             </li>
             <li><Link href="/publicar#faq" className="transition hover:text-gold">Preguntas frecuentes</Link></li>
             <li><Link href="/privacidad" className="transition hover:text-gold">Privacidad y datos</Link></li>
+            <li><Link href="/terminos" className="transition hover:text-gold">Términos y Condiciones</Link></li>
+            <li><Link href="/seguridad" className="transition hover:text-gold">Política de Seguridad</Link></li>
+            <li><Link href="/difusion" className="transition hover:text-gold">Kit de Difusión</Link></li>
           </ul>
         </nav>
         <div>

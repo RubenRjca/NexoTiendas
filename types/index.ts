@@ -13,6 +13,14 @@ export type CategoryId =
 
 export type OriginType = 'web_client' | 'app_direct'
 
+/** Estado operativo de la tienda (Módulo anti-fraude v3) */
+export type StoreStatus = 'active' | 'pending_review' | 'suspended'
+/** Nivel de confianza (Módulo anti-fraude v3) */
+export type VerificationTier = 'none' | 'verified' | 'physical'
+
+/** Motivos de reporte de fraude (v3) */
+export type FraudReason = 'pago_adelantado' | 'ficticia_suplantacion' | 'vacante_falsa' | 'otro'
+
 export interface StorePhoto {
   id: string
   url: string
@@ -39,10 +47,18 @@ export interface Store {
   /** Prioridad manual de portada (mayor = más arriba). VIP/Destacado siempre primero. */
   priority: number
   active: boolean
-  /** Tienda validada y activa en la red (insignia Verificada) */
+  /** Tienda validada y activa en la red (insignia Verificada). Compat: tier !== 'none' */
   verified: boolean
   /** Fecha/hora de la verificación (ISO). null si nunca fue verificada. */
   verifiedAt?: string | null
+  /** Nivel de confianza v3: none (sin verificar) · verified (sellada) · physical (física auditada) */
+  verifiedTier?: VerificationTier
+  /** Estado operativo v3: active · pending_review (en revisión) · suspended (suspendida por reportes) */
+  status?: StoreStatus
+  /** Fecha/hora de suspensión automática por reportes (ISO) */
+  suspendedAt?: string | null
+  /** Motivo de la suspensión (p. ej. 'fraud_reports') */
+  suspendedReason?: string | null
   /** Origen de afiliación: cliente con plan web (gratis en la app con el nivel de su plan) o directo de la app */
   originType: OriginType
   rating: number
@@ -85,6 +101,7 @@ export interface StoreAnnouncement {
   storeSlug: string
   storeName: string
   storeVerified: boolean
+  storeTier?: 'none' | 'verified' | 'physical'
   storePlan: Plan
   type: AnnouncementKind
   title: string
@@ -96,13 +113,14 @@ export interface StoreAnnouncement {
 
 // ── Vacantes ────────────────────────────────────────────────────
 export type JobJornada = 'tiempo_completo' | 'tiempo_parcial' | 'por_jornada' | 'pasantia'
-export type JobStatus = 'active' | 'closed'
+export type JobStatus = 'active' | 'closed' | 'suspended'
 
 export interface JobPosting {
   id: string
   storeSlug: string
   storeName: string
   storeVerified: boolean
+  storeTier?: 'none' | 'verified' | 'physical'
   storeWhatsapp: string
   title: string
   description: string

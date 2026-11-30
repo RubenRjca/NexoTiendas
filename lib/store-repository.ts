@@ -49,6 +49,14 @@ const mapRow = (r: Record<string, unknown>): Store => ({
   hours: String(r.hours ?? ''),
   verified: Boolean(r.verified ?? false),
   verifiedAt: (r.verified_at ?? r.verifiedAt ?? null) as string | null,
+  verifiedTier: (['none', 'verified', 'physical'].includes(String(r.verification_tier))
+    ? r.verification_tier
+    : (r.verified ? 'verified' : 'none')) as Store['verifiedTier'],
+  status: (['active', 'pending_review', 'suspended'].includes(String(r.status))
+    ? r.status
+    : (r.active === false ? 'suspended' : 'active')) as Store['status'],
+  suspendedAt: (r.suspended_at ?? null) as string | null,
+  suspendedReason: (r.suspended_reason ?? null) as string | null,
   originType: (r.origin_type === 'web_client' ? 'web_client' : 'app_direct') as Store['originType'],
   instagram: (r.instagram ?? null) as string | null,
   tiktok: (r.tiktok ?? null) as string | null,
@@ -81,6 +89,10 @@ const toRow = (s: Partial<Store>) => ({
   ...(s.hours !== undefined && { hours: s.hours }),
   ...(s.verified !== undefined && { verified: s.verified }),
   ...(s.verifiedAt !== undefined && { verified_at: s.verifiedAt }),
+  ...(s.verifiedTier !== undefined && { verification_tier: s.verifiedTier, verified: s.verifiedTier !== 'none' }),
+  ...(s.status !== undefined && { status: s.status, active: s.status === 'active' }),
+  ...(s.suspendedReason !== undefined && { suspended_reason: s.suspendedReason ?? null }),
+  ...(s.suspendedAt !== undefined && { suspended_at: s.suspendedAt ?? null }),
   ...(s.originType !== undefined && { origin_type: s.originType }),
   ...(s.instagram !== undefined && { instagram: s.instagram || null }),
   ...(s.tiktok !== undefined && { tiktok: s.tiktok || null }),
@@ -115,9 +127,23 @@ export async function createStore(input: Omit<Store, 'id'>): Promise<{ backend: 
 
 export async function updateStore(id: string, patch: Partial<Omit<Store, 'id'>>): Promise<{ backend: RepoBackend; store?: Store }> {
   const p = { ...patch }
-  // Mantener verified_at coherente con el flag
-  if (p.verified !== undefined) {
+  // Mantener verified_at coherente con el nivel de confianza
+  if (p.verifiedTier !== undefined) {
+    const becomesVerified = p.verifiedTier !== 'none'
+    p.verified = becomesVerified
+    p.verifiedAt = becomesVerified ? (p.verifiedAt ?? new Date().toISOString()) : null
+    if (p.verifiedTier === 'physical') p.verifiedAt = p.verifiedAt ?? new Date().toISOString()
+  } else if (p.verified !== undefined) {
     p.verifiedAt = p.verified ? (p.verifiedAt ?? new Date().toISOString()) : null
+    p.verifiedTier = p.verified ? (p.verifiedTier ?? 'verified') : 'none'
+  }
+  // Coherencia de estado: active ↔ status
+  if (p.status !== undefined) {
+    p.active = p.status === 'active'
+    if (p.status === 'suspended') p.suspendedAt = p.suspendedAt ?? new Date().toISOString()
+  } else if (p.active === false) {
+    p.status = 'suspended'
+    p.suspendedAt = p.suspendedAt ?? new Date().toISOString()
   }
   const sb = serviceClient()
   if (sb) {

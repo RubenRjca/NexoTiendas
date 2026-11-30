@@ -105,9 +105,10 @@ export default function CuentaPage() {
             <li className="flex items-center gap-2"><Cloud size={15} className="text-emerald-400" aria-hidden /> Sincronización en la nube con Supabase</li>
             <li className="flex items-center gap-2"><ShieldCheck size={15} className="text-gold" aria-hidden /> Tu contraseña jamás se guarda en el navegador</li>
           </ul>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/favoritos" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver favoritos</Link>
             <Link href="/historial" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver historial</Link>
+            <Link href="/difusion" className="btn-ghost border-gold/40 text-xs text-gold hover:bg-gold hover:text-noche">Kit de Difusión</Link>
           </div>
           <div className="mt-6 border-t border-white/10 pt-6">
             <p className="font-display text-[10px] font-bold uppercase tracking-[0.25em] text-gold">Alertas de tus tiendas seguidas</p>
@@ -192,6 +193,11 @@ export default function CuentaPage() {
                   </p>
                 )}
 
+                {tab === 'register' && (
+                  <p className="text-center text-[10px] leading-relaxed text-noche/50 dark:text-papel/50">
+                    Al crear tu cuenta aceptas los <a href="/terminos" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Términos y Condiciones</a> y la <a href="/seguridad" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Política de Seguridad</a>.
+                  </p>
+                )}
                 <button type="submit" disabled={!canSubmit} className="btn-gold w-full" aria-busy={status === 'sending'}>
                   {status === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden /> : tab === 'login' ? <LogIn size={18} aria-hidden /> : <UserPlus size={18} aria-hidden />}
                   {tab === 'login' ? 'Entrar a mi cuenta' : 'Crear mi cuenta'}

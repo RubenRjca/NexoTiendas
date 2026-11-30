@@ -194,7 +194,11 @@ export function PublicarForm() {
           : (<><Send size={18} aria-hidden /> Enviar solicitud</>)}
       </button>
       <p className="mt-2 text-center text-[10px] leading-relaxed text-noche/50 dark:text-papel/50">
-        Al enviar aceptas que te contactemos por WhatsApp o llamada al número indicado. No compartimos tus datos con terceros.
+        Al enviar aceptas que te contactemos por WhatsApp o llamada al número indicado. No compartimos tus datos con terceros.{' '}
+        <strong>Toda solicitud entra “En revisión” y se publica solo tras aprobación de administración.</strong> Consulta los{' '}
+        <a href="/terminos" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Términos y Condiciones</a>{' '}
+        y la{' '}
+        <a href="/seguridad" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Política de Seguridad</a>.
       </p>
     </form>
   )

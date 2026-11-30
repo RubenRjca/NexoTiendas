@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import {
-  MapPin, Phone, Clock, ExternalLink, ShieldCheck, Star, ChevronRight, Store as StoreIcon, Navigation,
+  MapPin, Phone, Clock, ExternalLink, ShieldCheck, ShieldAlert, Star, ChevronRight, Store as StoreIcon, Navigation,
 } from 'lucide-react'
 import { SEED_STORES } from '@/features/stores/seed-data'
 import { categoryLabel, SITE_NAME, SITE_URL } from '@/lib/constants'
@@ -15,36 +16,56 @@ import { FollowButton } from '@/components/follow-button'
 import { SocialLinks } from '@/components/social-links'
 import { StoreGalleryLive } from '@/components/store-gallery-live'
 import { VerifiedBadge } from '@/components/verified-badge'
+import { ShareStoreButton } from '@/components/share-store-button'
+import { ReportFraudButton } from '@/components/report-fraud-button'
+import { SecureExternalLink } from '@/components/secure-external-link'
+import { RefWelcome } from '@/components/ref-welcome'
 
 export function generateStaticParams() {
   return SEED_STORES.map((s) => ({ slug: s.slug }))
 }
 
+const tierOf = (s: { verifiedTier?: 'none' | 'verified' | 'physical'; verified: boolean }) =>
+  s.verifiedTier ?? (s.verified ? 'verified' : 'none')
+
+const TIER_OG_PREFIX = {
+  none: 'Perfil registrado — verifica el comercio antes de pagar. ',
+  verified: '✅ Negocio verificado por Nexo Tiendas. ',
+  physical: '🏅 Tienda Física Auditada (local comprobado). ',
+} as const
+
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const store = SEED_STORES.find((s) => s.slug === params.slug)
   if (!store) return { title: 'Tienda no encontrada' }
+  const tier = tierOf(store)
   const title = `${store.name} — ${store.offer} en ${store.city}`
+  const description = `${TIER_OG_PREFIX[tier]}${store.description}`
+  const photo = store.photos?.[0]?.url
+  const ogImage = photo
+    ? [{ url: photo, alt: store.photos?.[0]?.alt || store.name }]
+    : [{ url: '/images/share/nexo-share-16x9.jpg', width: 1200, height: 630, alt: 'Nexo Tiendas — directorio digital del comercio local venezolano' }]
   return {
     title,
-    description: store.description,
+    description,
     alternates: { canonical: `/tienda/${store.slug}` },
     openGraph: {
-      title,
-      description: store.description,
+      title: `${tier === 'none' ? '' : tier === 'physical' ? '🏅 ' : '✅ '}${title}`,
+      description,
       type: 'website',
       url: `${SITE_URL}/tienda/${store.slug}`,
-      images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: `${store.name} en Nexo Tiendas` }],
+      images: ogImage,
     },
-    twitter: { card: 'summary_large_image', title, description: store.description },
+    twitter: { card: 'summary_large_image', title, description, images: ogImage.map((i) => i.url) },
   }
 }
 
 export default function StoreDetailPage({ params }: { params: { slug: string } }) {
   const store = SEED_STORES.find((s) => s.slug === params.slug)
-  if (!store || !store.active) notFound()
+  if (!store || !store.active || (store.status ?? 'active') !== 'active') notFound()
+  const tier = tierOf(store)
 
   const related = SEED_STORES.filter(
-    (s) => s.active && s.id !== store.id && (s.category === store.category || s.state === store.state),
+    (s) => s.active && (s.status ?? 'active') === 'active' && s.id !== store.id && (s.category === store.category || s.state === store.state),
   ).slice(0, 3)
 
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -80,6 +101,17 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
         <span aria-current="page" className="text-noche dark:text-white">{store.name}</span>
       </nav>
 
+      {/* Cintillo fijo de seguridad (v3) */}
+      <div role="note" aria-label="Aviso de seguridad" className="sticky top-16 z-20 mt-3 flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-400/90 px-3 py-2 text-[11px] font-semibold leading-snug text-amber-950 shadow-sm backdrop-blur dark:border-amber-400/30 dark:bg-amber-400/15 dark:text-amber-200">
+        <ShieldAlert size={15} className="shrink-0" aria-hidden />
+        <span>
+          <strong>Directorio informativo:</strong> nunca envíes pagos por adelantado.{' '}
+          <Link href="/seguridad" className="underline underline-offset-2 hover:no-underline">Política de Seguridad</Link>
+          {' · '}
+          <Link href="/terminos" className="underline underline-offset-2 hover:no-underline">Términos</Link>
+        </span>
+      </div>
+
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ── Ficha principal ── */}
         <article className="card p-6 sm:p-8">
@@ -88,7 +120,8 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge plan={store.plan} />
-                {store.verified && <VerifiedBadge />}
+                <VerifiedBadge tier={tier} withNotice={tier === 'none'} />
+                <ShareStoreButton slug={store.slug} name={store.name} className="ml-auto" />
               </div>
               <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-noche dark:text-white sm:text-3xl">{store.name}</h1>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-noche/65 dark:text-papel/65">
@@ -109,9 +142,9 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
               <div>
                 <dt className="font-display text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Dirección</dt>
                 <dd className="mt-0.5 text-noche/85 dark:text-papel/85">{store.address}</dd>
-                <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-naranja hover:underline dark:text-gold">
+                <SecureExternalLink href={mapUrl} className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-naranja hover:underline dark:text-gold" title="Abrir en Google Maps">
                   <Navigation size={11} aria-hidden /> Abrir en Google Maps
-                </a>
+                </SecureExternalLink>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
@@ -151,6 +184,13 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
               ))}
             </div>
           )}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-noche/10 pt-4 dark:border-white/10">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-noche/40 dark:text-papel/40">
+              {tier === 'none' ? 'Perfil registrado — aún sin verificar por administración' : tier === 'physical' ? 'Local físico auditado por Nexo' : 'Verificada por administración de Nexo'}
+            </p>
+            <ReportFraudButton targetType="store" storeSlug={store.slug} />
+          </div>
         </article>
 
         {/* ── Panel de acción ── */}
@@ -178,6 +218,10 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
           </div>
         </aside>
       </div>
+
+      <Suspense fallback={null}>
+        <RefWelcome />
+      </Suspense>
 
       {/* ── Relacionadas ── */}
       {related.length > 0 && (

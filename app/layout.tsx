@@ -50,13 +50,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `${SITE_NAME} — Tu conexión directa con el comercio local`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Nexo Tiendas — cubo modular con fachada de tienda, degradado violeta y dorado' }],
+    images: [{ url: '/images/share/nexo-share-16x9.jpg', width: 1200, height: 630, alt: 'Nexo Tiendas — cubo modular con fachada de tienda e isotipos de comercio conectados en red, degradado violeta y dorado' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${SITE_NAME} — Tu conexión directa con el comercio local`,
     description: SITE_DESCRIPTION,
-    images: ['/og-image.jpg'],
+    images: ['/images/share/nexo-share-16x9.jpg'],
   },
   robots: {
     index: true,

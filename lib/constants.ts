@@ -1,5 +1,5 @@
 // ── Constantes de negocio: planes, categorías y ubicaciones ─────
-import type { CategoryId, Plan } from '@/types'
+import type { CategoryId, FraudReason, Plan } from '@/types'
 
 /** Planes de suscripción (monetización por visibilidad) */
 export const PLANS: Record<Plan, { label: string; tagline: string; monthlyUsd: number; badge: string }> = {
@@ -105,3 +105,26 @@ export const JOB_JORNADA_LABEL: Record<'tiempo_completo' | 'tiempo_parcial' | 'p
   por_jornada: 'Por jornada / proyecto',
   pasantia: 'Pasantía',
 }
+
+// ── v3 · Anti-fraude ───────────────────────────────────────────
+export const FRAUD_REASON_LABEL: Record<FraudReason, string> = {
+  pago_adelantado: 'Posible estafa / pago adelantado sospechoso',
+  ficticia_suplantacion: 'Tienda ficticia o suplantación',
+  vacante_falsa: 'Vacante falsa / empleo fraudulento',
+  otro: 'Otro',
+}
+export const FRAUD_REASONS = Object.keys(FRAUD_REASON_LABEL) as FraudReason[]
+
+/** Estado operativo */
+export const STORE_STATUS_LABEL = {
+  active: 'Activa',
+  pending_review: 'En revisión',
+  suspended: 'Suspendida',
+} as const
+
+/** Nivel de confianza */
+export const TIER_LABEL = {
+  none: 'Sin verificar',
+  verified: 'Tienda Verificada',
+  physical: 'Tienda Física Auditada',
+} as const
