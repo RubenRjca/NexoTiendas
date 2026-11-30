@@ -1,30 +1,31 @@
 'use client'
-// ── Instalación PWA confiable (v6.2) ─────────────────────────────
-// - Captura beforeinstallprompt a nivel global (ref, sin cierres obsoletos).
-// - Botones "Instalar app" (header/footer/menú) disparan el evento
-//   global 'nexo:install'. Si el navegador permite prompt nativo → se
-//   muestra; si NO (incógnito, iOS/Safari, Firefox, prompt bloqueado o
-//   ya consumido) → se abre una GUÍA modal paso a paso. Nunca queda muerto.
+// ── Instalación PWA: automática primero, manual como respaldo (v6.3) ──
+// - beforeinstallprompt se captura en <head> (INSTALL_CAPTURE_SCRIPT)
+//   antes de React y persiste en window → nunca se pierde entre
+//   renders ni cambios de ruta.
+// - Botón "Instalar" (cabecera / menú ☰ / footer): ejecuta requestInstall()
+//   → prompt nativo inmediato si hay evento; si aún no llegó, espera
+//   una ventana corta (750 ms) y lo dispara al llegar.
+// - El modal con pasos manuales SOLO aparece si la instalación automática
+//   no es posible (iOS, incógnito, Firefox, prompt bloqueado/consumido)
+//   o si prompt() falla — y entonces lo indica explícitamente.
 // - El banner automático respeta instalación previa y posponer 7 días.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
 import {
   Download, X, Share, PlusSquare, CheckCircle2, Menu, MonitorSmartphone,
   Copy, Check, Info, Globe, Smartphone,
 } from 'lucide-react'
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
+import { getDeferredPrompt, requestInstall, clearDeferredPrompt } from '@/lib/install-prompt'
 
 const DISMISS_KEY = 'nexo:install-dismissed'
 const INSTALLED_KEY = 'nexo:installed'
 const DISMISS_DAYS = 7
+const MANUAL_WAIT_MS = 750 // ventana de gracia si el evento llega justo al pulsar
 
 function detectPlatform() {
   if (typeof navigator === 'undefined') {
-    return { isIos: false, isIosOther: false, isAndroid: false, isFirefox: false, isSafariDesktop: false, isDesktop: true }
+    return { isIos: false, isIosOther: false, isAndroid: false, isFirefox: false, isSafariDesktop: false }
   }
   const ua = navigator.userAgent
   const apple = /iphone|ipad|ipod/i.test(ua)
@@ -34,39 +35,45 @@ function detectPlatform() {
   const isAndroid = /android/i.test(ua)
   const isFirefox = /firefox|fxios/i.test(ua)
   const isSafariDesktop = !apple && !isAndroid && /safari/i.test(ua) && !/chrome|chromium|crios|edg/i.test(ua)
-  const isDesktop = !apple && !isAndroid
-  return { isIos, isIosOther, isAndroid, isFirefox, isSafariDesktop, isDesktop }
+  return { isIos, isIosOther, isAndroid, isFirefox, isSafariDesktop }
 }
 
 export function InstallPrompt() {
-  const deferredRef = useRef<BeforeInstallPromptEvent | null>(null)
   const [hasDeferred, setHasDeferred] = useState(false)
   const [visible, setVisible] = useState(false)      // banner automático
-  const [guideOpen, setGuideOpen] = useState(false)  // guía modal (manual)
+  const [guideOpen, setGuideOpen] = useState(false)  // pasos manuales (respaldo)
+  const [autoFailed, setAutoFailed] = useState(false) // el modal nace de un fallo/ausencia de auto-instalación
   const [installed, setInstalled] = useState(false)
   const [iosHint, setIosHint] = useState(false)
   const [copied, setCopied] = useState(false)
 
   const platform = detectPlatform()
 
+  const syncDeferred = useCallback(() => {
+    setHasDeferred(Boolean(getDeferredPrompt()))
+  }, [])
+
+  // Instalación automática → prompt nativo; si no es posible → guía manual
   const install = useCallback(async () => {
-    const evt = deferredRef.current
-    if (!evt) { setGuideOpen(true); return }
-    try {
-      await evt.prompt()
-      const { outcome } = await evt.userChoice
-      if (outcome === 'accepted') {
-        window.localStorage.setItem(INSTALLED_KEY, '1')
-        setInstalled(true)
-      }
-    } catch {
-      // El prompt falló (bloqueado/consumido): ofrecer la guía
-      setGuideOpen(true)
-    } finally {
-      deferredRef.current = null
-      setHasDeferred(false)
+    const result = await requestInstall(MANUAL_WAIT_MS)
+    if (result === 'accepted') {
+      window.localStorage.setItem(INSTALLED_KEY, '1')
+      setInstalled(true)
+      setGuideOpen(false)
       setVisible(false)
+      return
     }
+    if (result === 'dismissed') {
+      setVisible(false)
+      setHasDeferred(false)
+      return
+    }
+    // 'unavailable' | 'error' → respaldo manual con aviso explícito
+    const p = detectPlatform()
+    setIosHint(p.isIos || p.isIosOther)
+    setAutoFailed(true)
+    setGuideOpen(true)
+    setHasDeferred(false)
   }, [])
 
   useEffect(() => {
@@ -81,9 +88,11 @@ export function InstallPrompt() {
     const dismissedAt = Number(window.localStorage.getItem(DISMISS_KEY) ?? 0)
     const dismissedRecently = Date.now() - dismissedAt < DISMISS_DAYS * 24 * 60 * 60 * 1000
 
-    const onBIP = (e: Event) => {
-      e.preventDefault()
-      deferredRef.current = e as BeforeInstallPromptEvent
+    // Sincronizar con la captura temprana en <head> (pudo ocurrir ANTES de montar)
+    syncDeferred()
+    if (getDeferredPrompt() && !dismissedRecently) { setIosHint(false); setVisible(true) }
+
+    const onCapture = () => {
       setHasDeferred(true)
       if (!dismissedRecently) { setIosHint(false); setVisible(true) }
     }
@@ -92,22 +101,16 @@ export function InstallPrompt() {
       setInstalled(true)
       setVisible(false)
       setGuideOpen(false)
-      deferredRef.current = null
+      clearDeferredPrompt()
       setHasDeferred(false)
     }
-    const onManualPrompt = () => {
-      // Pulsación explícita en "Instalar": SIEMPRE hay respuesta
-      if (deferredRef.current) { void install(); return }
-      const p = detectPlatform()
-      setIosHint(p.isIos || p.isIosOther)
-      setGuideOpen(true)
-    }
+    const onManualPrompt = () => { void install() }
 
-    window.addEventListener('beforeinstallprompt', onBIP)
+    window.addEventListener('nexo:bip-captured', onCapture)
     window.addEventListener('appinstalled', onInstalled)
     window.addEventListener('nexo:install', onManualPrompt)
 
-    // iOS no emite beforeinstallprompt: si es iOS/Safari, sugerir instrucciones
+    // iOS nunca emite beforeinstallprompt: ofrecer instrucciones
     const t = window.setTimeout(() => {
       const p = detectPlatform()
       if ((p.isIos || p.isIosOther) && !dismissedRecently) {
@@ -117,12 +120,12 @@ export function InstallPrompt() {
     }, 2500)
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', onBIP)
+      window.removeEventListener('nexo:bip-captured', onCapture)
       window.removeEventListener('appinstalled', onInstalled)
       window.removeEventListener('nexo:install', onManualPrompt)
       window.clearTimeout(t)
     }
-  }, [install])
+  }, [install, syncDeferred])
 
   // Escape cierra la guía
   useEffect(() => {
@@ -147,7 +150,14 @@ export function InstallPrompt() {
     }
   }
 
-  // ── Contenido de la guía según plataforma ──────────────────────
+  const openGuide = () => {
+    const p = detectPlatform()
+    setIosHint(p.isIos || p.isIosOther)
+    setAutoFailed(true) // se llega aquí solo cuando la auto-instalación no está disponible
+    setGuideOpen(true)
+  }
+
+  // ── Pasos manuales según plataforma (respaldo) ─────────────────
   const guideSteps: { icon: React.ReactNode; text: React.ReactNode }[] = (() => {
     const p = platform
     if (p.isIos) {
@@ -182,7 +192,6 @@ export function InstallPrompt() {
         { icon: <Globe size={18} aria-hidden />, text: <>O desde <b>Chrome/Edge</b>: menú <b>⋮ → “Guardar y compartir → Instalar Nexo Tiendas”</b>.</> },
       ]
     }
-    // Escritorio Chrome/Edge y otros sin beforeinstallprompt
     return [
       { icon: <MonitorSmartphone size={18} aria-hidden />, text: <>En la <b>barra de direcciones</b> busca el ícono de instalar (monitor con flecha) y haz clic.</> },
       { icon: <Menu size={18} aria-hidden />, text: <>O abre el menú <b>⋮</b> (arriba a la derecha) → <b>“Instalar Nexo Tiendas…”</b> / <b>“Guardar y compartir → Instalar”</b>.</> },
@@ -218,7 +227,7 @@ export function InstallPrompt() {
                   <Download size={14} aria-hidden /> Instalar app
                 </button>
               ) : (
-                <button type="button" onClick={() => setGuideOpen(true)} className="btn-gold mt-2.5 !px-4 !py-2 text-xs">
+                <button type="button" onClick={openGuide} className="btn-gold mt-2.5 !px-4 !py-2 text-xs">
                   <Download size={14} aria-hidden /> Ver cómo instalarla
                 </button>
               )}
@@ -230,7 +239,7 @@ export function InstallPrompt() {
         </div>
       )}
 
-      {/* ════════ Guía modal paso a paso (incógnito / iOS / Firefox / sin prompt) ════════ */}
+      {/* ════════ Respaldo manual (solo cuando la auto-instalación no es posible) ════════ */}
       {guideOpen && (
         <div
           role="dialog"
@@ -245,7 +254,7 @@ export function InstallPrompt() {
                 <Image src="/brand/isotipo.png" alt="" width={44} height={44} className="h-11 w-11 rounded-xl" />
                 <div>
                   <h2 className="font-display text-base font-extrabold leading-tight text-noche dark:text-white">Instalar Nexo Tiendas</h2>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-naranja dark:text-gold">Paso a paso</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-naranja dark:text-gold">Pasos manuales</p>
                 </div>
               </div>
               <button type="button" onClick={() => setGuideOpen(false)} aria-label="Cerrar" className="rounded-xl border border-noche/15 p-2 text-noche/70 transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel/75 dark:hover:text-gold">
@@ -253,7 +262,19 @@ export function InstallPrompt() {
               </button>
             </div>
 
-            <ol className="mt-5 space-y-3">
+            {/* Aviso explícito: la instalación automática no se pudo iniciar */}
+            {autoFailed && (
+              <p className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+                <Info size={15} aria-hidden className="mt-0.5 shrink-0" />
+                <span>
+                  <b>No se pudo iniciar la instalación automática</b> en este navegador o entorno
+                  (por ejemplo en modo incógnito/privado o en navegadores sin soporte de PWA).
+                  Usa los pasos manuales de abajo o copia el enlace y ábrelo en una <b>ventana normal</b>.
+                </span>
+              </p>
+            )}
+
+            <ol className="mt-4 space-y-3">
               {guideSteps.map((step, i) => (
                 <li key={i} className="flex items-start gap-3 rounded-2xl border border-noche/10 bg-noche/[0.03] p-3 dark:border-white/10 dark:bg-white/5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-naranja dark:text-gold">{step.icon}</span>
@@ -263,12 +284,6 @@ export function InstallPrompt() {
                 </li>
               ))}
             </ol>
-
-            {/* Incógnito / privado: causa más común del "no funciona" */}
-            <p className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-[11px] leading-snug text-amber-800 dark:text-amber-300">
-              <Info size={15} aria-hidden className="mt-0.5 shrink-0" />
-              <span><b>¿Navegas en incógnito?</b> Varios navegadores bloquean la instalación en ventanas privadas. Abre una <b>ventana normal</b> e inténtalo de nuevo: la app se instalará en segundos.</span>
-            </p>
 
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => void copyLink()} className="btn-ghost flex-1 !px-3 !py-2.5 text-xs">

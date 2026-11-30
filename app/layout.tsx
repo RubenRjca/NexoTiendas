@@ -11,6 +11,7 @@ import './globals.css'
 
 import { ThemeProvider, THEME_BOOTSTRAP_SCRIPT } from '@/components/theme-provider'
 import { EXPERIENCE_BOOTSTRAP_SCRIPT } from '@/components/use-device-experience'
+import { INSTALL_CAPTURE_SCRIPT } from '@/lib/install-prompt'
 import { RetractableNav } from '@/components/retractable-nav'
 import { FavoritesProvider } from '@/components/favorites-context'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         {/* v6: fija data-experience (app_installed / web_mobile / web_tablet / web_desktop / web_tv) antes del primer paint */}
         <script dangerouslySetInnerHTML={{ __html: EXPERIENCE_BOOTSTRAP_SCRIPT }} />
+        {/* v6.3: captura beforeinstallprompt antes del primer paint y lo persiste en window */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
