@@ -4,8 +4,11 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import {
   ShieldCheck, LogOut, Search, Plus, Pencil, Power, X, Save, Loader2, AlertCircle,
-  Crown, Star, Store as StoreIcon, Database, MemoryStick,
+  Crown, Star, Store as StoreIcon, Database, MemoryStick, BadgeCheck,
 } from 'lucide-react'
+import { PhotosManager } from '@/components/admin/photos-manager'
+import { AnnouncementsManager } from '@/components/admin/announcements-manager'
+import { JobsManager } from '@/components/admin/jobs-manager'
 import { VE_STATES, VE_LOCATIONS, CATEGORIES } from '@/lib/constants'
 import { StoreMonogram } from '@/components/store-monogram'
 import type { CategoryId, Plan, Store } from '@/types'
@@ -19,6 +22,8 @@ const EMPTY_FORM = {
   phone: '+58 412-555-0000', whatsapp: '584125550000', url: '', logoUrl: '',
   plan: 'basico' as Plan, priority: 0, hours: 'Lun–Sáb 8:00–18:00',
   tags: '', active: true,
+  originType: 'app_direct' as 'app_direct' | 'web_client',
+  instagram: '', tiktok: '', facebook: '',
 }
 
 type FormState = typeof EMPTY_FORM
@@ -158,6 +163,7 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
                 <th scope="col" className="px-4 py-3">Plan</th>
                 <th scope="col" className="px-4 py-3">Prioridad</th>
                 <th scope="col" className="px-4 py-3">Activa</th>
+                <th scope="col" className="px-4 py-3">Verif.</th>
                 <th scope="col" className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
@@ -210,10 +216,12 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1.5">
                       {busyId === s.id && <Loader2 size={15} className="animate-spin text-naranja dark:text-gold" aria-hidden />}
+                      <button type="button" onClick={() => patchStore(s.id, { verified: !s.verified })} disabled={busyId === s.id} aria-pressed={s.verified} aria-label={s.verified ? `Quitar verificación a ${s.name}` : `Verificar ${s.name}`} title={s.verified ? 'Verificada — clic para revocar' : 'Verificar tienda'} className={`rounded-lg p-2 transition ${s.verified ? 'text-emerald-500 hover:bg-emerald-500/10' : 'text-noche/35 hover:bg-emerald-500/10 hover:text-emerald-500 dark:text-papel/35'}`}><BadgeCheck size={16} aria-hidden /></button>
                       <button type="button" onClick={() => setModal({ mode: 'edit', store: s })} aria-label={`Editar ${s.name}`} className="rounded-lg p-2 text-noche/60 transition hover:bg-noche/5 hover:text-naranja dark:text-papel/60 dark:hover:bg-white/5 dark:hover:text-gold"><Pencil size={16} aria-hidden /></button>
                       <button type="button" onClick={() => deactivate(s)} aria-label={`Desactivar ${s.name}`} className="rounded-lg p-2 text-noche/60 transition hover:bg-red-500/10 hover:text-red-500 dark:text-papel/60"><Power size={16} aria-hidden /></button>
                     </div>
                   </td>
+                  <td className="px-4 py-3">{s.verified ? <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-emerald-600 dark:text-emerald-400"><BadgeCheck size={12} aria-hidden />Sí</span> : <span className="text-[10px] font-bold uppercase tracking-wide text-noche/40 dark:text-papel/40">No</span>}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (
@@ -223,6 +231,10 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
           </table>
         </div>
       </div>
+
+      {/* Anuncios y vacantes de la red */}
+      <AnnouncementsManager stores={stores} />
+      <JobsManager stores={stores} />
 
       {modal.mode !== 'closed' && (
         <StoreFormModal
@@ -246,6 +258,8 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
           phone: store.phone, whatsapp: store.whatsapp, url: store.url, logoUrl: store.logoUrl ?? '',
           plan: store.plan, priority: store.priority, hours: store.hours,
           tags: store.tags.join(', '), active: store.active,
+          originType: store.originType ?? 'app_direct',
+          instagram: store.instagram ?? '', tiktok: store.tiktok ?? '', facebook: store.facebook ?? '',
         }
       : EMPTY_FORM,
   )
@@ -269,6 +283,10 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
       tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean),
       url: form.url.trim() || null,
       logoUrl: form.logoUrl.trim() || null,
+      instagram: form.instagram.trim() || null,
+      tiktok: form.tiktok.trim() || null,
+      facebook: form.facebook.trim() || null,
+      originType: form.originType,
     }
     try {
       const res = await fetch(
@@ -314,7 +332,14 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
           <div><label htmlFor="f-whatsapp" className={label}>WhatsApp (solo dígitos +58) *</label><input id="f-whatsapp" value={form.whatsapp} onChange={set('whatsapp')} className="input-base" inputMode="numeric" maxLength={15} />{fe('whatsapp')}</div>
           <div className="sm:col-span-2"><label htmlFor="f-url" className={label}>URL de la tienda / catálogo</label><input id="f-url" type="url" value={form.url} onChange={set('url')} className="input-base" placeholder="https://…" maxLength={300} />{fe('url')}</div>
           <div className="sm:col-span-2"><label htmlFor="f-logo" className={label}>URL del logo (opcional)</label><input id="f-logo" type="url" value={form.logoUrl} onChange={set('logoUrl')} className="input-base" placeholder="https://…/logo.png" maxLength={300} />{fe('logoUrl')}</div>
+          <div><label htmlFor="f-origin" className={label}>Origen de afiliación *</label><select id="f-origin" value={form.originType} onChange={set('originType')} className="input-base"><option value="app_direct">Aliado directo de la app</option><option value="web_client">Cliente plan web (entra gratis)</option></select></div>
           <div><label htmlFor="f-priority" className={label}>Prioridad en portada (0–999)</label><input id="f-priority" type="number" min={0} max={999} value={form.priority} onChange={set('priority')} className="input-base" />{fe('priority')}</div>
+          <div className="sm:col-span-2"><label htmlFor="f-ig" className={label}>Instagram (URL)</label><input id="f-ig" type="url" inputMode="url" value={form.instagram} onChange={set('instagram')} className="input-base" placeholder="https://www.instagram.com/tu_tienda" maxLength={300} />{fe('instagram')}</div>
+          <div><label htmlFor="f-tt" className={label}>TikTok (URL)</label><input id="f-tt" type="url" inputMode="url" value={form.tiktok} onChange={set('tiktok')} className="input-base" placeholder="https://www.tiktok.com/@tu_tienda" maxLength={300} />{fe('tiktok')}</div>
+          <div><label htmlFor="f-fb" className={label}>Facebook (URL)</label><input id="f-fb" type="url" inputMode="url" value={form.facebook} onChange={set('facebook')} className="input-base" placeholder="https://www.facebook.com/tu_tienda" maxLength={300} />{fe('facebook')}</div>
+          {store?.id && (
+            <PhotosManager storeId={store.id} plan={form.plan} />
+          )}
           <div><label htmlFor="f-hours" className={label}>Horario</label><input id="f-hours" value={form.hours} onChange={set('hours')} className="input-base" maxLength={120} />{fe('hours')}</div>
           <div className="sm:col-span-2"><label htmlFor="f-tags" className={label}>Etiquetas (separadas por coma)</label><input id="f-tags" value={form.tags} onChange={set('tags')} className="input-base" placeholder="arepas, comida criolla, delivery" maxLength={300} />{fe('tags')}</div>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-noche/10 px-4 py-3 dark:border-white/10 sm:col-span-2">

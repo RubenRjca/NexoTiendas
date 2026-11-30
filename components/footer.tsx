@@ -3,13 +3,16 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Download, MessageCircle, Mail } from 'lucide-react'
 import { CONTACT_EMAIL, whatsappLink } from '@/lib/constants'
+import { useStandalone } from '@/components/use-standalone'
 
 export function Footer() {
+  const standalone = useStandalone()
   const triggerInstall = () => window.dispatchEvent(new Event('nexo:install'))
 
   return (
     <footer className="relative z-10 border-t border-white/10 bg-noche pb-24 text-papel lg:pb-0">
-      {/* Franja CTA descarga */}
+      {/* Franja CTA descarga (solo en navegador web, nunca dentro de la app instalada) */}
+      {!standalone && (
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 sm:flex-row sm:px-6">
           <div className="flex items-center gap-3 text-center sm:text-left">
@@ -23,6 +26,7 @@ export function Footer() {
           </button>
         </div>
       </div>
+      )}
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
@@ -35,6 +39,8 @@ export function Footer() {
           <p className="font-display text-xs font-bold uppercase tracking-widest text-gold">La red</p>
           <ul className="mt-3 space-y-2 text-sm text-papel/80">
             <li><Link href="/" className="transition hover:text-gold">Explorar tiendas</Link></li>
+            <li><Link href="/ofertas" className="transition hover:text-gold">Ofertas y Premios</Link></li>
+            <li><Link href="/trabajos" className="transition hover:text-gold">Trabajos y Vacantes</Link></li>
             <li><Link href="/publicar" className="transition hover:text-gold">Publicar mi tienda</Link></li>
             <li><Link href="/widget" className="transition hover:text-gold">Widget Red Nexo para tu web</Link></li>
             <li><Link href="/favoritos" className="transition hover:text-gold">Mis favoritos</Link></li>

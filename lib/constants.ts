@@ -90,3 +90,18 @@ export const SITE_DESCRIPTION =
 /** wa.me deep link con texto pre-llenado */
 export const whatsappLink = (message: string, number: string = CONTACT_WHATSAPP) =>
   `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+
+/** Límite estricto de fotos destacadas en la galería, por plan */
+export const PLAN_PHOTO_LIMIT: Record<Plan, number> = { basico: 2, destacado: 5, vip: 12 }
+
+export const ORIGIN_LABEL: Record<'web_client' | 'app_direct', string> = {
+  web_client: 'Cliente plan web',
+  app_direct: 'Aliado directo de la app',
+}
+
+export const JOB_JORNADA_LABEL: Record<'tiempo_completo' | 'tiempo_parcial' | 'por_jornada' | 'pasantia', string> = {
+  tiempo_completo: 'Tiempo completo',
+  tiempo_parcial: 'Tiempo parcial',
+  por_jornada: 'Por jornada / proyecto',
+  pasantia: 'Pasantía',
+}

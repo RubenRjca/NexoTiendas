@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Search, X, MapPin, ChevronDown, Loader2,
+  Search, X, MapPin, ChevronDown, Loader2, ShieldCheck,
   Shirt, UtensilsCrossed, Wrench, Smartphone, ShoppingBasket, HeartPulse, Cog, Shapes, LayoutGrid,
 } from 'lucide-react'
 import { VE_LOCATIONS, VE_STATES, COMMON_ZONES } from '@/lib/constants'
@@ -48,6 +48,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   const [city, setCity] = useState<string>('all')
   const [zone, setZone] = useState<string>('all')
   const [category, setCategory] = useState<CategoryId | 'all'>('all')
+  const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [pending, setPending] = useState(false)
 
   // Prefill desde ?q= (enlaces SearchAction / campañas)
@@ -67,19 +68,19 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   const cities = state === 'all' ? [] : (VE_LOCATIONS[state] ?? [])
 
   const filters: StoreFilters = useMemo(
-    () => ({ query, state, city, zone, category }),
-    [query, state, city, zone, category],
+    () => ({ query, state, city, zone, category, verifiedOnly }),
+    [query, state, city, zone, category, verifiedOnly],
   )
 
   const results = useMemo(() => filterStores(stores, filters), [stores, filters])
   const featuredCount = results.filter((s) => s.plan !== 'basico').length
 
   const reset = () => {
-    setQuery(''); setState('all'); setCity('all'); setZone('all'); setCategory('all'); touch()
+    setQuery(''); setState('all'); setCity('all'); setZone('all'); setCategory('all'); setVerifiedOnly(false); touch()
   }
 
   const hasFilters =
-    query.trim() !== '' || state !== 'all' || city !== 'all' || zone !== 'all' || category !== 'all'
+    query.trim() !== '' || state !== 'all' || city !== 'all' || zone !== 'all' || category !== 'all' || verifiedOnly
 
   return (
     <section id="explorar" aria-labelledby="explorar-title" className="scroll-mt-24">
@@ -191,6 +192,18 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
           />
           <datalist id="zonas-sugeridas">{COMMON_ZONES.map((z) => <option key={z} value={z} />)}</datalist>
         </div>
+        <button
+          type="button"
+          onClick={() => { setVerifiedOnly((v) => !v); touch() }}
+          aria-pressed={verifiedOnly}
+          className={`mt-1 inline-flex w-fit items-center gap-2 justify-self-start rounded-full border px-4 py-2 text-xs font-bold transition sm:col-span-3 ${
+            verifiedOnly
+              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500 dark:border-emerald-400 dark:text-emerald-300'
+              : 'border-noche/15 text-noche/70 hover:border-emerald-500 hover:text-emerald-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-emerald-300'
+          }`}
+        >
+          <ShieldCheck size={15} aria-hidden /> Solo tiendas verificadas
+        </button>
       </div>
 
       {/* Resultados */}

@@ -8,6 +8,7 @@ import { featuredStores } from '@/features/stores/search'
 import { FeaturedCarousel } from '@/components/featured-carousel'
 import { HomeExplorer } from '@/components/home-explorer'
 import { whatsappLink, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
+import { StandaloneHome } from '@/components/standalone-home'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -40,6 +41,7 @@ export default function HomePage() {
 
   return (
     <>
+      <StandaloneHome />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* ══════════ HERO ══════════ */}

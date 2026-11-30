@@ -48,6 +48,12 @@ const mapRow = (r: Record<string, unknown>): Store => ({
   since: Number(r.since ?? new Date().getFullYear()),
   hours: String(r.hours ?? ''),
   verified: Boolean(r.verified ?? false),
+  verifiedAt: (r.verified_at ?? r.verifiedAt ?? null) as string | null,
+  originType: (r.origin_type === 'web_client' ? 'web_client' : 'app_direct') as Store['originType'],
+  instagram: (r.instagram ?? null) as string | null,
+  tiktok: (r.tiktok ?? null) as string | null,
+  facebook: (r.facebook ?? null) as string | null,
+  photos: Array.isArray(r.photos) ? (r.photos as Store['photos']) : [],
   tags: Array.isArray(r.tags) ? (r.tags as string[]).map(String) : [],
   logoColor: String(r.logo_color ?? r.logoColor ?? '#7C3AED'),
   logoUrl: (r.logo_url ?? r.logoUrl ?? null) as string | null,
@@ -74,6 +80,11 @@ const toRow = (s: Partial<Store>) => ({
   ...(s.since !== undefined && { since: s.since }),
   ...(s.hours !== undefined && { hours: s.hours }),
   ...(s.verified !== undefined && { verified: s.verified }),
+  ...(s.verifiedAt !== undefined && { verified_at: s.verifiedAt }),
+  ...(s.originType !== undefined && { origin_type: s.originType }),
+  ...(s.instagram !== undefined && { instagram: s.instagram || null }),
+  ...(s.tiktok !== undefined && { tiktok: s.tiktok || null }),
+  ...(s.facebook !== undefined && { facebook: s.facebook || null }),
   ...(s.tags !== undefined && { tags: s.tags }),
   ...(s.logoColor !== undefined && { logo_color: s.logoColor }),
   ...(s.logoUrl !== undefined && { logo_url: s.logoUrl }),
@@ -103,16 +114,21 @@ export async function createStore(input: Omit<Store, 'id'>): Promise<{ backend: 
 }
 
 export async function updateStore(id: string, patch: Partial<Omit<Store, 'id'>>): Promise<{ backend: RepoBackend; store?: Store }> {
+  const p = { ...patch }
+  // Mantener verified_at coherente con el flag
+  if (p.verified !== undefined) {
+    p.verifiedAt = p.verified ? (p.verifiedAt ?? new Date().toISOString()) : null
+  }
   const sb = serviceClient()
   if (sb) {
-    const { data, error } = await sb.from('stores').update(toRow(patch)).eq('id', id).select('*').maybeSingle()
+    const { data, error } = await sb.from('stores').update(toRow(p)).eq('id', id).select('*').maybeSingle()
     if (error) throw new Error(`Supabase: ${error.message}`)
     return { backend: 'supabase', store: data ? mapRow(data) : undefined }
   }
   const list = memInit()
   const idx = list.findIndex((s) => s.id === id)
   if (idx === -1) return { backend: 'memory', store: undefined }
-  list[idx] = { ...list[idx], ...patch }
+  list[idx] = { ...list[idx], ...p }
   return { backend: 'memory', store: list[idx] }
 }
 

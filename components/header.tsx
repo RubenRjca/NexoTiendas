@@ -4,10 +4,13 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Download, User, Shield, Menu, X } from 'lucide-react'
+import { NotificationsBell } from '@/components/notifications-bell'
 import { ThemeToggle } from './theme-toggle'
 
 const NAV_LINKS = [
   { href: '/', label: 'Inicio' },
+  { href: '/ofertas', label: 'Ofertas y Premios' },
+  { href: '/trabajos', label: 'Trabajos' },
   { href: '/publicar', label: 'Publicar mi tienda' },
   { href: '/widget', label: 'Widget de la red' },
 ]
@@ -86,6 +89,7 @@ export function Header() {
               <Download size={16} aria-hidden /> Instalar app
             </button>
           )}
+          <NotificationsBell />
           <Link
             href="/cuenta"
             aria-label="Mi cuenta"

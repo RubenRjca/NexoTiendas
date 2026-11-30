@@ -16,6 +16,11 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Sáb 9:30–19:30 · Dom 11:00–17:00', verified: true,
     tags: ['moda mujer', 'vestidos', 'blusas', 'calzado', 'jeans', 'accesorios', 'boutique'],
     logoColor: '#A855F7',
+    verifiedAt: "2027-07-28T12:00:00Z",
+    originType: "web_client",
+    instagram: "https://www.instagram.com/vistebien.pa",
+    tiktok: "https://www.tiktok.com/@vistebien.pa",
+    photos: [{"id": "ph-vb-1", "url": "/gallery/viste-bien-1.jpg", "alt": "Interior de la boutique Viste Bien con percheros de vestidos"}, {"id": "ph-vb-2", "url": "/gallery/viste-bien-2.jpg", "alt": "Pared de zapatos de mujer en exhibición"}, {"id": "ph-vb-3", "url": "/gallery/viste-bien-3.jpg", "alt": "Vitrina de moda femenina al anochecer"}],
   },
   {
     id: 'store-panaderia-espiga', slug: 'panaderia-la-espiga-dorada', name: 'Panadería La Espiga Dorada',
@@ -29,6 +34,10 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Dom 6:00–20:00', verified: true,
     tags: ['panadería', 'pan de leña', 'café', 'golfeados', 'repostería', 'desayunos'],
     logoColor: '#E67E22',
+    verifiedAt: "2027-09-26T12:00:00Z",
+    originType: "web_client",
+    instagram: "https://www.instagram.com/espigadorada.my",
+    photos: [{"id": "ph-es-1", "url": "/gallery/espiga-1.jpg", "alt": "Panes artesanales recién horneados en el mostrador"}, {"id": "ph-es-2", "url": "/gallery/espiga-2.jpg", "alt": "Desayuno con café y golfeados de la casa"}],
   },
   {
     id: 'store-rapidito', slug: 'rapidito-encomiendas', name: 'Rapidito Encomiendas',
@@ -42,6 +51,9 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Sáb 8:00–18:00', verified: true,
     tags: ['encomiendas', 'envíos', 'paquetería', 'mudanza ligera', 'recolección a domicilio'],
     logoColor: '#2563EB',
+    verifiedAt: "2027-06-18T12:00:00Z",
+    originType: "app_direct",
+    facebook: "https://www.facebook.com/rapiditoencomiendas",
   },
   {
     id: 'store-sabores-de-mi-tierra', slug: 'sabores-de-mi-tierra', name: 'Sabores de mi Tierra',
@@ -55,6 +67,11 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Dom 8:00–22:00', verified: true,
     tags: ['comida criolla', 'arepas', 'pabellón', 'postres', 'catering', 'almuerzos'],
     logoColor: '#F39C12',
+    verifiedAt: "2027-04-29T12:00:00Z",
+    originType: "web_client",
+    instagram: "https://www.instagram.com/saboresdemitierra.ve",
+    tiktok: "https://www.tiktok.com/@saboresdemitierra.ve",
+    photos: [{"id": "ph-sd-1", "url": "/gallery/sabores-1.jpg", "alt": "Plato de pabellón criollo servido"}, {"id": "ph-sd-2", "url": "/gallery/sabores-2.jpg", "alt": "Tabla de arepas gourmet y tequeños"}],
   },
   {
     id: 'store-tecnofix', slug: 'tecnofix-valencia', name: 'TecnoFix Valencia',
@@ -68,6 +85,11 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Sáb 9:00–18:00 · Dom 10:00–14:00', verified: true,
     tags: ['reparación celular', 'pantallas', 'baterías', 'laptops', 'servicio técnico', 'Xiaomi', 'Samsung'],
     logoColor: '#06B6D4',
+    verifiedAt: "2027-03-30T12:00:00Z",
+    originType: "app_direct",
+    instagram: "https://www.instagram.com/tecnofix.valencia",
+    tiktok: "https://www.tiktok.com/@tecnofix.valencia",
+    photos: [{"id": "ph-tf-1", "url": "/gallery/tecnofix-1.jpg", "alt": "Técnico reemplazando la pantalla de un teléfono"}],
   },
   {
     id: 'store-belleza-divina', slug: 'belleza-divina', name: 'Belleza Divina Estética',
@@ -81,6 +103,8 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Sáb 9:00–19:00', verified: false,
     tags: ['uñas', 'cabello', 'cejas', 'depilación', 'estética', 'novias', 'manicura'],
     logoColor: '#EC4899',
+    originType: "app_direct",
+    instagram: "https://www.instagram.com/bellezadivina.lpq",
   },
   {
     id: 'store-vet-sanmarcos', slug: 'veterinaria-san-marcos', name: 'Clínica Veterinaria San Marcos',
@@ -94,6 +118,9 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Dom · 24 horas', verified: true,
     tags: ['veterinaria', 'urgencias', 'cirugía', 'vacunas', 'mascotas', 'hospitalización'],
     logoColor: '#10B981',
+    verifiedAt: "2027-02-28T12:00:00Z",
+    originType: "app_direct",
+    facebook: "https://www.facebook.com/vetsanmarcos",
   },
   {
     id: 'store-abasto-dona-carmen', slug: 'abasto-dona-carmen', name: 'Abasto Doña Carmen',
@@ -107,6 +134,8 @@ export const SEED_STORES: Store[] = [
     hours: 'Lun–Sáb 7:00–19:00 · Dom 8:00–14:00', verified: false,
     tags: ['víveres', 'bodegón', 'combos familiares', 'delivery', 'quesos', 'embutidos'],
     logoColor: '#84CC16',
+    originType: "app_direct",
+    photos: [{"id": "ph-dc-1", "url": "/gallery/abasto-1.jpg", "alt": "Estantes del bodegón con víveres y huevos"}],
   },
   {
     id: 'store-repuestos-el-chamo', slug: 'repuestos-el-chamo', name: 'Repuestos El Chamo',
@@ -119,6 +148,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 8, active: true, rating: 4.5, reviews: 389, since: 2007,
     hours: 'Lun–Sáb 8:00–18:00', verified: false,
     tags: ['repuestos', 'motos', 'frenos', 'suspensión', 'carburadores', 'aceite'],
+    originType: 'app_direct',
     logoColor: '#F97316',
   },
   {
@@ -132,6 +162,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 6, active: true, rating: 4.8, reviews: 167, since: 2013,
     hours: 'Lun–Sáb 8:00–17:30', verified: true,
     tags: ['electricista', 'instalaciones', 'tableros', 'mantenimiento', 'cortocircuitos'],
+    originType: 'app_direct',
     logoColor: '#EAB308',
   },
   {
@@ -145,6 +176,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 5, active: true, rating: 4.6, reviews: 203, since: 1998,
     hours: 'Lun–Vie 8:00–18:00 · Sáb 9:00–13:00', verified: false,
     tags: ['libros', 'útiles escolares', 'papelería', 'literatura', 'fotocopiado'],
+    originType: 'app_direct',
     logoColor: '#8B5CF6',
   },
   {
@@ -158,6 +190,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 4, active: true, rating: 4.3, reviews: 121, since: 2012,
     hours: 'Lun–Sáb 7:30–18:00', verified: false,
     tags: ['agropecuaria', 'fertilizantes', 'semillas', 'herramientas', 'alimento animal'],
+    originType: 'app_direct',
     logoColor: '#22C55E',
   },
   {
@@ -171,6 +204,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 3, active: true, rating: 4.2, reviews: 287, since: 2017,
     hours: 'Lun–Dom 10:00–20:00', verified: false,
     tags: ['outlet', 'calzado', 'ofertas', 'ropa infantil', 'bolsos', 'marcas'],
+    originType: 'app_direct',
     logoColor: '#F43F5E',
   },
   {
@@ -184,6 +218,7 @@ export const SEED_STORES: Store[] = [
     plan: 'basico', priority: 2, active: true, rating: 4.5, reviews: 145, since: 2020,
     hours: 'Lun–Sáb 7:00–17:00', verified: false,
     tags: ['limpieza', 'doméstica', 'oficinas', 'limpieza profunda', 'mantenimiento'],
+    originType: 'app_direct',
     logoColor: '#0EA5E9',
   },
 ]

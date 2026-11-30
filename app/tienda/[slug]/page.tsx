@@ -11,6 +11,10 @@ import { PlanBadge } from '@/components/plan-badge'
 import { StoreCard } from '@/components/store-card'
 import { FavoriteButton } from '@/components/favorite-button'
 import { VisitButtons } from '@/components/visit-buttons'
+import { FollowButton } from '@/components/follow-button'
+import { SocialLinks } from '@/components/social-links'
+import { StoreGalleryLive } from '@/components/store-gallery-live'
+import { VerifiedBadge } from '@/components/verified-badge'
 
 export function generateStaticParams() {
   return SEED_STORES.map((s) => ({ slug: s.slug }))
@@ -84,11 +88,7 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <PlanBadge plan={store.plan} />
-                {store.verified && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
-                    <ShieldCheck size={11} strokeWidth={2.5} aria-hidden /> Verificado
-                  </span>
-                )}
+                {store.verified && <VerifiedBadge />}
               </div>
               <h1 className="mt-2 font-display text-2xl font-extrabold tracking-tight text-noche dark:text-white sm:text-3xl">{store.name}</h1>
               <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-noche/65 dark:text-papel/65">
@@ -137,6 +137,13 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
             </div>
           </dl>
 
+          <div className="mt-6">
+            <h2 className="font-display text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Redes y canales</h2>
+            <div className="mt-2"><SocialLinks store={store} /></div>
+          </div>
+
+          <StoreGalleryLive slug={store.slug} plan={store.plan} seedPhotos={store.photos ?? []} />
+
           {store.tags.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-1.5" aria-label="Etiquetas">
               {store.tags.map((tag) => (
@@ -156,6 +163,10 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
             </div>
             <div className="mt-3">
               <FavoriteButton slug={store.slug} name={store.name} large />
+            </div>
+            <div className="mt-3 border-t border-noche/10 pt-4 dark:border-white/10">
+              <FollowButton slug={store.slug} />
+              <p className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-noche/45 dark:text-papel/45">Te avisamos de sus promociones y sorteos</p>
             </div>
           </div>
 

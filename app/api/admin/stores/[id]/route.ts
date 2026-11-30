@@ -13,7 +13,7 @@ function requireAdmin(request: NextRequest) {
   return verifyAdminToken(request.cookies.get(ADMIN_COOKIE)?.value).ok
 }
 
-const PLAN_ONLY = new Set(['plan', 'priority', 'active'])
+const PLAN_ONLY = new Set(['plan', 'priority', 'active', 'verified'])
 
 export async function PATCH(request: NextRequest, { params }: { params: { id: string } }) {
   if (!requireAdmin(request)) {
@@ -52,6 +52,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         quick.priority = Math.max(0, Math.min(999, Math.trunc(n)))
       }
       if (patch.active !== undefined) quick.active = Boolean(patch.active)
+      if (patch.verified !== undefined) quick.verified = Boolean(patch.verified)
       const { backend, store } = await updateStore(id, quick)
       if (!store) return NextResponse.json({ ok: false, error: 'Tienda no encontrada.' }, { status: 404 })
       return NextResponse.json({ ok: true, backend, store })
@@ -72,6 +73,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       state: v.state, city: v.city, zone: v.zone, address: v.address, phone: v.phone, whatsapp: v.whatsapp,
       url: v.url ?? current.url, plan: v.plan, priority: v.priority, hours: v.hours,
       logoUrl: v.logoUrl, tags: v.tags, active: v.active,
+      instagram: v.instagram, tiktok: v.tiktok, facebook: v.facebook, originType: v.originType,
+      verified: patch.verified === undefined ? current.verified : Boolean(patch.verified),
     })
     return NextResponse.json({ ok: true, backend, store })
   } catch (err) {

@@ -48,6 +48,7 @@ export async function POST(request: NextRequest) {
         website: lead.website ?? null,
         plan: lead.plan,
         message: lead.message ?? null,
+        origin_type: lead.originType,
       })
       if (error) throw new Error(error.message)
     } catch (err) {

@@ -14,20 +14,20 @@ const PLAN_CARDS: { id: Plan; icon: typeof Store; highlight?: boolean; features:
   {
     id: 'basico',
     icon: Store,
-    features: ['Ficha completa en el listado general', 'Búsqueda por nombre, producto y ciudad', 'Botón de WhatsApp y enlace a tu web', 'Favoritos e historial para tus clientes'],
+    features: ['Ficha completa en el listado general', 'Búsqueda por nombre, producto y ciudad', 'Botón de WhatsApp y enlace a tu web', 'Favoritos e historial para tus clientes', 'Galería de 2 fotos destacadas'],
     missing: ['Portada y recomendados', 'Sello Destacado / VIP'],
   },
   {
     id: 'destacado',
     icon: Star,
     highlight: true,
-    features: ['Todo lo del plan Básico', 'Portada de tu categoría', 'Sello naranja “Destacado”', 'Posicionamiento prioritario en resultados', 'Prioridad de aprobación de cambios'],
+    features: ['Todo lo del plan Básico', 'Portada de tu categoría', 'Sello naranja “Destacado”', 'Posicionamiento prioritario en resultados', 'Prioridad de aprobación de cambios', 'Galería de 5 fotos destacadas'],
     missing: ['Sección Recomendados VIP en portada nacional'],
   },
   {
     id: 'vip',
     icon: Crown,
-    features: ['Todo lo del plan Destacado', 'Carrusel “Recomendados” en portada nacional', 'Sello VIP dorado con brillo', 'Banner destacado y botón VIP', 'Máxima prioridad en buscador y categorías', 'Informe mensual de visitas de tu ficha'],
+    features: ['Todo lo del plan Destacado', 'Carrusel “Recomendados” en portada nacional', 'Sello VIP dorado con brillo', 'Banner destacado y botón VIP', 'Máxima prioridad en buscador y categorías', 'Informe mensual de visitas de tu ficha', 'Galería de 12 fotos destacadas'],
     missing: [],
   },
 ]
@@ -38,6 +38,7 @@ const FAQ = [
   { q: '¿Cómo se renueva la suscripción?', a: 'Mensualmente por Pago Móvil, Zelle o transferencia. Sin permanencia: cancelas cuando quieras y tu ficha pasa al plan Básico o se desactiva, sin penalidad.' },
   { q: '¿Qué significa el tráfico cruzado de la red?', a: 'Cada web/tienda creada en la red muestra el widget de Nexo Tiendas en su pie de página: quien compra en una tienda descubre todas las demás. Más ojos sobre tu negocio, gratis.' },
   { q: '¿Puedo cambiar de plan después?', a: 'Claro. Subes de Básico a Destacado o VIP cuando quieras; el cambio se aplica al instante en portada y buscador.' },
+  { q: 'Tengo página web con Nexo, ¿cómo entro gratis a la app?', a: 'Marca la opción “Tengo plan de página web” en el formulario (o escríbenos por WhatsApp). Tu ficha hereda el nivel de destaque y el límite de fotos de tu plan web: Básico 2, Destacado 5 o VIP 12.' },
 ]
 
 export default function PublicarPage() {
@@ -94,6 +95,20 @@ export default function PublicarPage() {
             </div>
           ))}
         </div>
+
+        {/* Beneficio cruzado para clientes con plan web */}
+        <aside aria-label="Beneficio para clientes con plan web" className="mt-6 flex flex-col items-start gap-3 rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-5 sm:flex-row sm:items-center">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+            <Network size={22} aria-hidden />
+          </span>
+          <div className="min-w-0 text-left">
+            <p className="font-display text-sm font-extrabold text-noche dark:text-white">¿Ya tienes tu página web con Nexo? <span className="text-emerald-600 dark:text-emerald-400">Entras GRATIS a Nexo Tiendas.</span></p>
+            <p className="mt-1 text-xs leading-relaxed text-noche/75 dark:text-papel/80">
+              Los clientes con plan de página web con nosotros heredan automáticamente en la app el mismo nivel de destaque y el mismo límite de fotos de su plan:
+              <strong> Básico → 2 fotos · Destacado → 5 fotos · VIP → 12 fotos</strong>. Márcalo en el formulario y te activamos la ficha sin costo.
+            </p>
+          </div>
+        </aside>
 
         {/* Formulario + lateral de beneficios */}
         <div className="mt-12 grid gap-6 lg:grid-cols-5">

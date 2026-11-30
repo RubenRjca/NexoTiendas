@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { syncFavorites } from '@/features/account/cloud-favorites'
+import { PushEnable } from '@/components/push-enable'
 import { useFavorites } from '@/components/favorites-context'
 import { sanitizeText } from '@/lib/validation'
 
@@ -107,6 +108,11 @@ export default function CuentaPage() {
           <div className="mt-6 flex gap-3">
             <Link href="/favoritos" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver favoritos</Link>
             <Link href="/historial" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver historial</Link>
+          </div>
+          <div className="mt-6 border-t border-white/10 pt-6">
+            <p className="font-display text-[10px] font-bold uppercase tracking-[0.25em] text-gold">Alertas de tus tiendas seguidas</p>
+            <p className="mt-1 mb-3 text-[11px] leading-snug text-papel/70">Recibe un aviso en el teléfono cuando publiquen promociones y sorteos.</p>
+            <PushEnable />
           </div>
         </div>
 

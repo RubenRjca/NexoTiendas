@@ -1,0 +1,226 @@
+'use client'
+// ── Experiencia exclusiva en modo app instalada (PWA standalone) ─
+// Cubre la landing web con una pantalla de inicio tipo app:
+// · Sin sesión: selector de acceso por rol (Usuario / Aliado / Admin).
+// · Con sesión: vista personalizada (seguidas, ofertas recientes, accesos).
+// Nunca se muestra en el navegador; el usuario puede volver a "modo web".
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import {
+  ShoppingBag, Store, Shield, Sparkles, User, UserPlus, LogIn, ArrowRight, Tag, Briefcase, Heart,
+  BellRing, LayoutGrid, Loader2, Globe, ChevronRight, X,
+} from 'lucide-react'
+import { useStandalone } from '@/components/use-standalone'
+import { StoreMonogram } from '@/components/store-monogram'
+import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
+import { fetchAnnouncements, isRecent } from '@/lib/feed'
+import { SEED_STORES } from '@/features/stores/seed-data'
+import type { StoreAnnouncement } from '@/types'
+
+const GUEST_KEY = 'nexo:guest-continue'
+
+export function StandaloneHome() {
+  const standalone = useStandalone()
+  const [checked, setChecked] = useState(false)
+  const [guest, setGuest] = useState(true)
+  const [email, setEmail] = useState<string | null>(null)
+  const [following, setFollowing] = useState<{ slug: string; name: string; city: string; logoColor: string; logoUrl?: string | null }[]>([])
+  const [ofertas, setOfertas] = useState<StoreAnnouncement[]>([])
+  const [loading, setLoading] = useState(true)
+
+  const loadSessionData = useCallback(async () => {
+    const sb = isSupabaseConfigured ? getSupabaseBrowser() : null
+    if (!sb) { setLoading(false); return }
+    try {
+      const { data } = await sb.auth.getSession()
+      const user = data.session?.user ?? null
+      setEmail(user?.email ?? null)
+      if (user) {
+        const [{ data: rows }, feed] = await Promise.all([
+          sb.from('store_followers').select('store_slug').eq('user_id', user.id).order('created_at', { ascending: false }).limit(6),
+          fetchAnnouncements(),
+        ])
+        const slugs = (rows ?? []).map((r) => String(r.store_slug))
+        setFollowing(
+          slugs.map((slug) => {
+            const s = SEED_STORES.find((st) => st.slug === slug)
+            return s ? { slug, name: s.name, city: s.city, logoColor: s.logoColor, logoUrl: s.logoUrl ?? null } : null
+          }).filter((v): v is NonNullable<typeof v> => v !== null),
+        )
+        setOfertas(feed.items.filter((a) => isRecent(a.publishedAt)).slice(0, 3))
+      }
+    } catch (err) {
+      console.warn('Standalone home:', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    setGuest(window.localStorage.getItem(GUEST_KEY) === '1')
+    setChecked(true)
+  }, [])
+
+  useEffect(() => { if (checked) void loadSessionData() }, [checked, loadSessionData])
+
+  const continueAsGuest = () => {
+    window.localStorage.setItem(GUEST_KEY, '1')
+    setGuest(true)
+  }
+
+  if (!standalone || !checked || guest) return null
+
+  return (
+    <div role="main" aria-label="Inicio de Nexo Tiendas en modo app" className="fixed inset-0 z-50 overflow-y-auto bg-noche text-papel">
+      {/* Barra superior de la app */}
+      <div className="sticky top-0 z-10 border-b border-white/10 bg-noche/95 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/isotipo.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
+            <div>
+              <p className="font-display text-sm font-extrabold leading-none text-white">NEXO TIENDAS</p>
+              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.25em] text-gold">Modo app</p>
+            </div>
+          </div>
+          <button type="button" onClick={continueAsGuest} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-[10px] font-bold text-papel/75 transition hover:text-white" title="Ver el sitio web completo">
+            <Globe size={13} aria-hidden /> Sitio web
+          </button>
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-3xl px-4 py-6">
+        {loading ? (
+          <div className="flex h-64 items-center justify-center"><Loader2 size={32} className="animate-spin text-gold" aria-label="Cargando tu inicio" /></div>
+        ) : email ? (
+          /* ════════ VISTA PERSONALIZADA (con sesión) ════════ */
+          <>
+            <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold"><Sparkles size={11} aria-hidden /> Bienvenido de nuevo</p>
+            <h1 className="mt-3 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">Qué te trae hoy?</h1>
+            <p className="mt-1 truncate text-xs font-semibold text-papel/60">{email}</p>
+
+            {/* Accesos rápidos */}
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+              {[
+                { href: '/ofertas', label: 'Ofertas', Icon: Tag },
+                { href: '/trabajos', label: 'Trabajos', Icon: Briefcase },
+                { href: '/favoritos', label: 'Favoritos', Icon: Heart },
+                { href: '/cuenta', label: 'Mi cuenta', Icon: User },
+                { href: '/#explorar', label: 'Catálogo', Icon: LayoutGrid, onClick: continueAsGuest },
+                { href: '/cuenta', label: 'Alertas', Icon: BellRing },
+              ].map(({ href, label, Icon, onClick }) => (
+                <Link key={label} href={href} onClick={onClick} className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-2 py-4 text-center transition hover:border-gold/40 hover:bg-white/10">
+                  <Icon size={22} className="text-gold" aria-hidden />
+                  <span className="text-[10px] font-bold uppercase tracking-wide text-papel/85">{label}</span>
+                </Link>
+              ))}
+            </div>
+
+            {/* Tiendas que sigues */}
+            <section className="mt-6" aria-labelledby="seguidas-title">
+              <div className="flex items-center justify-between">
+                <h2 id="seguidas-title" className="font-display text-xs font-extrabold uppercase tracking-[0.25em] text-papel/60">Tiendas que sigues</h2>
+                <Link href="/favoritos" className="text-[11px] font-bold text-gold hover:opacity-80">Ver todas →</Link>
+              </div>
+              {following.length === 0 ? (
+                <p className="mt-2 rounded-2xl border border-dashed border-white/15 px-4 py-5 text-center text-[11px] leading-relaxed text-papel/55">Aún no sigues a ninguna tienda. Toca <BellRing size={11} className="inline" aria-hidden /> <b>Seguir</b> en cualquier ficha y aquí verás sus avisos y promociones al instante.</p>
+              ) : (
+                <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {following.map((s) => (
+                    <li key={s.slug}>
+                      <Link href={`/tienda/${s.slug}`} className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:border-gold/40">
+                        <StoreMonogram name={s.name} color={s.logoColor} logoUrl={s.logoUrl} size={40} />
+                        <span className="min-w-0"><span className="block truncate text-[11px] font-bold text-white">{s.name}</span><span className="block truncate text-[9px] text-papel/55">{s.city}</span></span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {/* Ofertas recientes */}
+            <section className="mt-6" aria-labelledby="ofertas-title">
+              <div className="flex items-center justify-between">
+                <h2 id="ofertas-title" className="font-display text-xs font-extrabold uppercase tracking-[0.25em] text-papel/60">Ofertas recientes</h2>
+                <Link href="/ofertas" className="text-[11px] font-bold text-gold hover:opacity-80">Ver todas →</Link>
+              </div>
+              {ofertas.length === 0 ? (
+                <p className="mt-2 rounded-2xl border border-dashed border-white/15 px-4 py-5 text-center text-[11px] text-papel/55">Las promociones nuevas aparecerán aquí. Sigue a tus tiendas para no perderte ninguna.</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {ofertas.map((a) => (
+                    <li key={a.id}>
+                      <Link href="/ofertas" className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3 transition hover:border-gold/40">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">{a.type === 'prize' ? <Sparkles size={18} aria-hidden /> : <Tag size={18} aria-hidden />}</span>
+                        <span className="min-w-0"><span className="block truncate text-[11px] font-bold text-white">{a.title}</span><span className="block truncate text-[9px] text-papel/55">{a.storeName}</span></span>
+                        <ChevronRight size={16} className="ml-auto shrink-0 text-papel/40" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        ) : (
+          /* ════════ SELECTOR DE ACCESO POR ROL (sin sesión) ════════ */
+          <>
+            <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold"><ShoppingBag size={11} aria-hidden /> La red del comercio local</p>
+            <h1 className="mt-3 font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-white">Tu comercio favorito,<br /><span className="text-gold">siempre a un toque.</span></h1>
+            <p className="mt-2 text-sm text-papel/75">Elige cómo quieres entrar. Puedes explorar todo sin cuenta.</p>
+
+            <div className="mt-6 space-y-3" role="list" aria-label="Acceso rápido por rol">
+              {/* Usuario / Cliente */}
+              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold"><ShoppingBag size={22} aria-hidden /></span>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base font-extrabold text-white">Usuario / Cliente</h2>
+                    <p className="mt-0.5 text-[11px] leading-snug text-papel/65">Explora tiendas, sigue negocios, recibe alertas de ofertas y premios, guarda favoritos y encuentra trabajos.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={continueAsGuest} className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 font-display text-[11px] font-extrabold text-noche transition hover:brightness-110">Explorar como invitado <ArrowRight size={13} aria-hidden /></button>
+                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/10"><LogIn size={13} aria-hidden /> Iniciar sesión</Link>
+                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl border border-gold/50 px-4 py-2.5 text-[11px] font-bold text-gold transition hover:bg-gold/10"><UserPlus size={13} aria-hidden /> Crear cuenta</Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Aliado Comercial / Tienda */}
+              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-naranja/25 text-orange-300"><Store size={22} aria-hidden /></span>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base font-extrabold text-white">Aliado Comercial / Tienda</h2>
+                    <p className="mt-0.5 text-[11px] leading-snug text-papel/65">Gestiona tu perfil, fotos de productos, promociones y sorteos de premios, y publica vacantes con fecha de cierre.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Link href="/publicar" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/10">Publicar mi tienda <ArrowRight size={13} aria-hidden /></Link>
+                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-papel/60 transition hover:text-white">Ya soy aliado →</Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Administrador */}
+              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-300"><Shield size={22} aria-hidden /></span>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-base font-extrabold text-white">Administrador</h2>
+                    <p className="mt-0.5 text-[11px] leading-snug text-papel/65">Gestión protegida de la red: tiendas, verificación, anuncios y vacantes.</p>
+                    <div className="mt-3">
+                      <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 px-4 py-2.5 text-[11px] font-bold text-violet-300 transition hover:bg-violet-500/10"><Shield size={13} aria-hidden /> Acceso administrador</Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" onClick={continueAsGuest} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-[11px] font-bold text-papel/60 transition hover:text-white">
+              Continuar explorando como invitado <ChevronRight size={14} aria-hidden />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}

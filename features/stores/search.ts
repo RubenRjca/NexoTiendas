@@ -15,6 +15,7 @@ export interface StoreFilters {
   city: string | 'all'
   zone: string | 'all'
   category: CategoryId | 'all'
+  verifiedOnly?: boolean
 }
 
 export const EMPTY_FILTERS: StoreFilters = {
@@ -23,6 +24,7 @@ export const EMPTY_FILTERS: StoreFilters = {
   city: 'all',
   zone: 'all',
   category: 'all',
+  verifiedOnly: false,
 }
 
 const haystackOf = (s: Store): string =>
@@ -53,6 +55,7 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
 
   return stores
     .filter((s) => s.active)
+    .filter((s) => (filters.verifiedOnly ? s.verified : true))
     .filter((s) => (filters.category === 'all' ? true : s.category === filters.category))
     .filter((s) => (filters.state === 'all' ? true : s.state === filters.state))
     .filter((s) => (filters.city === 'all' ? true : s.city === filters.city))
