@@ -32,10 +32,26 @@ export function Header() {
     setOpen(false)
   }, [pathname])
 
-  const triggerInstall = () => window.dispatchEvent(new Event('nexo:install'))
+  // Escape y clic fuera cierran el menú de las tres rayitas
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    const onPointer = (e: MouseEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && !t.closest('[data-mobile-menu-root]')) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onPointer)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onPointer)
+    }
+  }, [open])
+
+  const triggerInstall = () => { setOpen(false); window.dispatchEvent(new Event('nexo:install')) }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-noche/10 bg-papel/85 backdrop-blur-xl dark:border-white/10 dark:bg-noche/85">
+    <header className="site-header sticky top-0 z-40 border-b border-noche/10 bg-papel/85 backdrop-blur-xl dark:border-white/10 dark:bg-noche/85">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-2 focus:font-bold focus:text-noche">
         Saltar al contenido
       </a>
@@ -109,9 +125,11 @@ export function Header() {
           {/* Menú móvil */}
           <button
             type="button"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche dark:border-white/15 dark:text-papel min-[420px]:h-11 min-[420px]:w-11 lg:hidden"
+            data-mobile-menu-root
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11 lg:hidden"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
+            aria-controls="nexo-menu-movil"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
@@ -121,7 +139,11 @@ export function Header() {
 
       {/* Menú móvil desplegable */}
       {open && (
-        <div className="border-t border-noche/10 bg-papel px-4 py-3 dark:border-white/10 dark:bg-noche lg:hidden">
+        <div
+          id="nexo-menu-movil"
+          data-mobile-menu-root
+          className="menu-drop border-t border-noche/10 bg-papel px-4 py-3 shadow-lg dark:border-white/10 dark:bg-noche lg:hidden"
+        >
           <nav aria-label="Menú móvil" className="flex flex-col">
             {NAV_LINKS.map((link) => (
               <Link

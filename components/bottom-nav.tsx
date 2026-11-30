@@ -15,7 +15,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegación inferior"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-noche/10 bg-papel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-noche/95 lg:hidden"
+      className="app-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-noche/10 bg-papel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-noche/95 lg:hidden"
     >
       <div className="mx-auto grid h-16 max-w-md grid-cols-5">
         <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} aria-label="Inicio" className={item(pathname === '/')}>

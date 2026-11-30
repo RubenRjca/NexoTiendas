@@ -13,6 +13,10 @@ Tiendas, servicios, oficios y emprendimientos de todo el país en un solo lugar 
 - Para **el efecto red**: cada web de la red lleva el badge de Nexo Tiendas → `/widget`
 - Para **el equipo**: panel protegido de tiendas, planes y prioridad → `/admin`
 
+## Vistas oficiales
+
+El proyecto usa un protocolo fijo de **6 vistas** (Vista TV, Vista Laptop, Vista PC, Vista Tablet, Vista Navegador Celular y Vista App Instalada) con detección automática en cliente. Ver **[docs/protocolo-6-vistas.md](docs/protocolo-6-vistas.md)** — regla de oro: trabajar una vista implica modificar exclusivamente esa vista.
+
 ## Stack
 
 | Capa | Tecnología |
