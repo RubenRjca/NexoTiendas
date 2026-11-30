@@ -7,6 +7,7 @@ import { SEED_STORES } from '@/features/stores/seed-data'
 import { featuredStores } from '@/features/stores/search'
 import { FeaturedCarousel } from '@/components/featured-carousel'
 import { HomeExplorer } from '@/components/home-explorer'
+import { CategoryRails } from '@/components/category-rails'
 import { whatsappLink, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
 import { StandaloneHome } from '@/components/standalone-home'
 
@@ -122,7 +123,9 @@ export default function HomePage() {
 
       {/* ══════════ CONTENIDO ══════════ */}
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6">
-        <FeaturedCarousel stores={featured} />
+        {/* Solo visible en la app instalada: categorías con carrusel horizontal */}
+        <CategoryRails stores={SEED_STORES} />
+        <div className="mt-2 empty:hidden"><FeaturedCarousel stores={featured} /></div>
         <div className="mt-12">
           <HomeExplorer stores={SEED_STORES} />
         </div>

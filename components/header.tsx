@@ -39,20 +39,20 @@ export function Header() {
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-gold focus:px-4 focus:py-2 focus:font-bold focus:text-noche">
         Saltar al contenido
       </a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-[4.5rem] sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-3 min-[400px]:gap-2 min-[400px]:px-4 sm:h-[4.5rem] sm:px-6">
         {/* Marca */}
-        <Link href="/" aria-label="Nexo Tiendas — inicio" className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        <Link href="/" aria-label="Nexo Tiendas — inicio" className="flex min-w-0 shrink items-center gap-2 py-1 sm:gap-3">
           <Image
             src="/brand/isotipo.png"
             alt="Isotipo de Nexo Tiendas: cubo modular con fachada de tienda"
             width={44}
             height={44}
             priority
-            className="h-10 w-10 rounded-xl sm:h-11 sm:w-11"
+            className="h-9 w-9 shrink-0 rounded-xl sm:h-11 sm:w-11"
           />
-          <span className="font-display leading-none">
-            <span className="block bg-gradient-to-r from-violet-400 via-fuchsia-400 to-gold bg-clip-text text-lg font-extrabold tracking-tight text-transparent sm:text-xl">NEXO</span>
-            <span className="block text-[11px] font-bold tracking-[0.32em] text-naranja dark:text-gold sm:text-xs">TIENDAS</span>
+          <span className="min-w-0 font-display leading-none">
+            <span className="block truncate bg-gradient-to-r from-violet-400 via-fuchsia-400 to-gold bg-clip-text text-base font-extrabold tracking-tight text-transparent min-[400px]:text-lg sm:text-xl">NEXO</span>
+            <span className="block text-[9px] font-bold tracking-[0.3em] text-naranja dark:text-gold min-[400px]:text-[11px] sm:text-xs">TIENDAS</span>
           </span>
         </Link>
 
@@ -78,7 +78,7 @@ export function Header() {
         </nav>
 
         {/* Acciones */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle />
           {!standalone && (
             <button
@@ -94,7 +94,7 @@ export function Header() {
             href="/cuenta"
             aria-label="Mi cuenta"
             title="Mi cuenta"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11"
           >
             <User size={20} aria-hidden />
           </Link>
@@ -102,14 +102,14 @@ export function Header() {
             href="/admin"
             aria-label="Panel de administración"
             title="Panel de administración"
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-noche/45 transition hover:text-naranja dark:text-papel/40 dark:hover:text-gold"
+            className="hidden h-11 w-11 items-center justify-center rounded-xl text-noche/45 transition hover:text-naranja dark:text-papel/40 dark:hover:text-gold min-[420px]:flex"
           >
             <Shield size={18} aria-hidden />
           </Link>
           {/* Menú móvil */}
           <button
             type="button"
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-noche/15 text-noche dark:border-white/15 dark:text-papel lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche dark:border-white/15 dark:text-papel min-[420px]:h-11 min-[420px]:w-11 lg:hidden"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -137,6 +137,9 @@ export function Header() {
                 <Download size={18} aria-hidden /> Instalar app
               </button>
             )}
+            <Link href="/admin" className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-noche/60 transition hover:bg-noche/5 dark:text-papel/60 dark:hover:bg-white/5">
+              <Shield size={16} aria-hidden /> Panel de administración
+            </Link>
           </nav>
         </div>
       )}

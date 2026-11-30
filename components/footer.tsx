@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Download, MessageCircle, Mail } from 'lucide-react'
 import { CONTACT_EMAIL, whatsappLink } from '@/lib/constants'
+import { ShareAppButton } from '@/components/share-app-button'
 import { useStandalone } from '@/components/use-standalone'
 
 export function Footer() {
@@ -11,8 +12,8 @@ export function Footer() {
 
   return (
     <footer className="relative z-10 border-t border-white/10 bg-noche pb-24 text-papel lg:pb-0">
-      {/* Franja CTA descarga (solo en navegador web, nunca dentro de la app instalada) */}
-      {!standalone && (
+      {/* Franja de difusión: navegador web → descarga · app instalada → compartir */}
+      {!standalone ? (
       <div className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 sm:flex-row sm:px-6">
           <div className="flex items-center gap-3 text-center sm:text-left">
@@ -24,6 +25,18 @@ export function Footer() {
           <button type="button" onClick={triggerInstall} className="btn-gold shrink-0">
             <Download size={18} aria-hidden /> Instalar gratis
           </button>
+        </div>
+      </div>
+      ) : (
+      <div className="border-b border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 sm:flex-row sm:px-6">
+          <div className="flex items-center gap-3 text-center sm:text-left">
+            <Image src="/brand/isotipo.png" alt="" width={48} height={48} className="h-12 w-12 rounded-xl" />
+            <p className="font-display text-sm font-bold text-white sm:text-base">
+              Comparte nuestra app<br className="hidden sm:block" /> y lleva la red a tu gente.
+            </p>
+          </div>
+          <ShareAppButton className="shrink-0" label="Compartir Nexo Tiendas" />
         </div>
       </div>
       )}

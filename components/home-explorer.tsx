@@ -1,46 +1,16 @@
 'use client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Search, X, MapPin, ChevronDown, Loader2, ShieldCheck, Ticket, Navigation, Globe2,
-  Shirt, UtensilsCrossed, Wrench, Smartphone, ShoppingBasket, HeartPulse, Cog, Shapes, LayoutGrid,
+  Search, X, MapPin, ChevronDown, Loader2, ShieldCheck, Ticket, Navigation, Globe2, LayoutGrid,
 } from 'lucide-react'
 import { COUNTRIES, countryByCode, regionsOf, citiesOf, regionLabelOf, haversineKm } from '@/lib/geo'
+import { CATEGORY_ICONS, CATEGORY_LABELS, CATEGORY_TINTS } from '@/features/stores/category-meta'
 import { COMMON_ZONES } from '@/lib/constants'
 import { filterStores, type StoreFilters } from '@/features/stores/search'
 import type { CategoryId, Store } from '@/types'
 import { StoreCard } from '@/components/store-card'
 import { EmptyState } from '@/components/empty-state'
 
-const CATEGORY_ICONS: Record<CategoryId, typeof Shirt> = {
-  ropa: Shirt,
-  comida: UtensilsCrossed,
-  servicios: Wrench,
-  tecnologia: Smartphone,
-  mercado: ShoppingBasket,
-  salud: HeartPulse,
-  repuestos: Cog,
-  otros: Shapes,
-}
-const CATEGORY_LABELS: Record<CategoryId, string> = {
-  ropa: 'Ropa y Calzado',
-  comida: 'Comida y Bebidas',
-  servicios: 'Servicios y Oficios',
-  tecnologia: 'Tecnología',
-  mercado: 'Mercado y Hogar',
-  salud: 'Salud y Belleza',
-  repuestos: 'Repuestos',
-  otros: 'Otros',
-}
-const CATEGORY_TINTS: Record<CategoryId, string> = {
-  ropa: 'from-fuchsia-500/20 to-violet-500/20 text-fuchsia-600 dark:text-fuchsia-300',
-  comida: 'from-orange-500/20 to-amber-500/20 text-orange-600 dark:text-amber-300',
-  servicios: 'from-sky-500/20 to-blue-500/20 text-sky-600 dark:text-sky-300',
-  tecnologia: 'from-cyan-500/20 to-teal-500/20 text-cyan-600 dark:text-cyan-300',
-  mercado: 'from-lime-500/20 to-green-500/20 text-lime-700 dark:text-lime-300',
-  salud: 'from-pink-500/20 to-rose-500/20 text-pink-600 dark:text-pink-300',
-  repuestos: 'from-amber-500/20 to-yellow-500/20 text-amber-700 dark:text-amber-300',
-  otros: 'from-slate-500/20 to-slate-400/20 text-slate-600 dark:text-slate-300',
-}
 const GEO_STORAGE_KEY = 'nexo:geo-v4'
 const RADII = [
   { id: 'all', label: 'Todos' },
@@ -132,10 +102,12 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
     return m
   }, [coupons])
 
-  // Prefill desde ?q= (enlaces SearchAction / campañas)
+  // Prefill desde ?q= (enlaces SearchAction / campañas) y ?cupones=1 (acceso "Cupones" en la app)
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get('q')
+    const params = new URLSearchParams(window.location.search)
+    const q = params.get('q')
     if (q) setQuery(q.slice(0, 120))
+    if (params.get('cupones') === '1') setCouponOnly(true)
   }, [])
 
   // Indicador de carga breve para que el filtrado se sienta intencional

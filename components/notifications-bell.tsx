@@ -82,7 +82,7 @@ export function NotificationsBell() {
         href="/cuenta"
         aria-label="Activa tu cuenta para recibir avisos de tus tiendas seguidas"
         title="Activa tu cuenta para recibir avisos"
-        className="flex h-11 w-11 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
+        className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-11 sm:w-11 border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
       >
         <Bell size={20} aria-hidden />
       </Link>
@@ -120,7 +120,7 @@ export function NotificationsBell() {
         aria-label={unread > 0 ? `Notificaciones, ${unread} sin leer` : 'Notificaciones'}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl sm:h-11 sm:w-11 border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
       >
         <Bell size={20} aria-hidden />
         {unread > 0 && (

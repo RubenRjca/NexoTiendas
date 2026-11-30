@@ -17,7 +17,7 @@ export default function DifusionPage() {
       <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.25em] text-naranja dark:text-gold"><Megaphone size={14} aria-hidden /> Difusión</p>
       <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-noche dark:text-white">Kit de Difusión Nexo Tiendas</h1>
       <p className="mt-1 max-w-2xl text-sm text-noche/70 dark:text-papel/75">
-        Miniaturas oficiales en los tres formatos listos para publicar. Descarga la que necesites según el canal, copia el texto sugerido (incluye el enlace oficial <strong>nexotiendas.vercel.app</strong>) y compártela con tu comunidad.
+        Tres formatos listos para publicar, cada uno con su flujo según el destino: <strong>16:9</strong> para chats y enlaces (WhatsApp, Telegram, copiar con vista previa), <strong>1:1</strong> para el feed (descarga + Facebook) y <strong>9:16</strong> para Estados e Historias. O usa el botón general <strong>Compartir</strong> y deja que tu dispositivo elija.
       </p>
       <div className="mt-8">
         <DifusionKit />

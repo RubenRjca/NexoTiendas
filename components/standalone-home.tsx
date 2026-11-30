@@ -8,10 +8,11 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import {
   ShoppingBag, Store, Shield, Sparkles, User, UserPlus, LogIn, ArrowRight, Tag, Briefcase, Heart,
-  BellRing, LayoutGrid, Loader2, Globe, ChevronRight, X,
+  BellRing, LayoutGrid, Loader2, Globe, ChevronRight, Ticket, Share2,
 } from 'lucide-react'
 import { useStandalone } from '@/components/use-standalone'
 import { StoreMonogram } from '@/components/store-monogram'
+import { ShareAppButton } from '@/components/share-app-button'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { fetchAnnouncements, isRecent } from '@/lib/feed'
 import { SEED_STORES } from '@/features/stores/seed-data'
@@ -100,14 +101,15 @@ export function StandaloneHome() {
             <p className="mt-1 truncate text-xs font-semibold text-papel/60">{email}</p>
 
             {/* Accesos rápidos */}
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-6">
+            <div className="mt-5 grid grid-cols-4 gap-2 sm:grid-cols-7">
               {[
                 { href: '/ofertas', label: 'Ofertas', Icon: Tag },
-                { href: '/trabajos', label: 'Trabajos', Icon: Briefcase },
+                { href: '/?cupones=1#explorar', label: 'Cupones', Icon: Ticket, onClick: continueAsGuest },
+                { href: '/trabajos', label: 'Empleos', Icon: Briefcase },
                 { href: '/favoritos', label: 'Favoritos', Icon: Heart },
                 { href: '/cuenta', label: 'Mi cuenta', Icon: User },
-                { href: '/#explorar', label: 'Catálogo', Icon: LayoutGrid, onClick: continueAsGuest },
                 { href: '/cuenta', label: 'Alertas', Icon: BellRing },
+                { href: '/#explorar', label: 'Catálogo', Icon: LayoutGrid, onClick: continueAsGuest },
               ].map(({ href, label, Icon, onClick }) => (
                 <Link key={label} href={href} onClick={onClick} className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-2 py-4 text-center transition hover:border-gold/40 hover:bg-white/10">
                   <Icon size={22} className="text-gold" aria-hidden />
@@ -160,6 +162,12 @@ export function StandaloneHome() {
                 </ul>
               )}
             </section>
+
+            {/* Comparte nuestra app (nunca CTA de instalación en modo app) */}
+            <div className="mt-6 flex flex-col items-center justify-between gap-3 rounded-2xl border border-gold/25 bg-gold/5 p-4 sm:flex-row">
+              <p className="flex items-center gap-2 text-center text-[11px] font-semibold text-papel/75 sm:text-left"><Share2 size={16} className="shrink-0 text-gold" aria-hidden /> ¿Te está sirviendo? Compártela con tu gente.</p>
+              <ShareAppButton className="shrink-0" label="Compartir" />
+            </div>
           </>
         ) : (
           /* ════════ SELECTOR DE ACCESO POR ROL (sin sesión) ════════ */
@@ -215,7 +223,12 @@ export function StandaloneHome() {
               </div>
             </div>
 
-            <button type="button" onClick={continueAsGuest} className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-[11px] font-bold text-papel/60 transition hover:text-white">
+            <div className="mt-5 rounded-2xl border border-gold/25 bg-gold/5 p-4">
+              <p className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-gold"><Share2 size={14} aria-hidden /> Comparte nuestra app</p>
+              <p className="mt-1 text-[11px] leading-snug text-papel/65">Si Nexo Tiendas te sirve, pásasela a tu gente: el comercio local crece en red.</p>
+              <ShareAppButton className="mt-3 w-full" label="Compartir Nexo Tiendas" />
+            </div>
+            <button type="button" onClick={continueAsGuest} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 py-3 text-[11px] font-bold text-papel/60 transition hover:text-white">
               Continuar explorando como invitado <ChevronRight size={14} aria-hidden />
             </button>
           </>
