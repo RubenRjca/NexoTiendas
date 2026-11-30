@@ -413,6 +413,34 @@ export function validateCouponRedeem(input: Record<string, unknown>): { ok: bool
 }
 
 // ── v4 · Cobros de planes ──────────────────────────────────────
+// ── v6: horario estructurado y modalidad de atención ──────────────
+const HHMM = /^([01]?\d|2[0-3]):[0-5]\d$/
+
+/** Valida bloques [{d:[0-6], o:'HH:MM', c:'HH:MM'}]. Devuelve null si no hay bloques válidos. */
+export function validateOpeningHours(raw: unknown): import('@/types').OpeningBlock[] | null {
+  if (!Array.isArray(raw)) return null
+  const out: import('@/types').OpeningBlock[] = []
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue
+    const d = Array.isArray((item as { d?: unknown }).d)
+      ? (item as { d: unknown[] }).d.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6)
+      : []
+    const o = String((item as { o?: unknown }).o ?? '').trim()
+    const c = String((item as { c?: unknown }).c ?? '').trim()
+    if (d.length === 0 || !HHMM.test(o) || !HHMM.test(c)) continue
+    out.push({ d: [...new Set(d)].sort((a, b) => a - b), o, c })
+  }
+  return out.length ? out : null
+}
+
+const SERVICE_MODES = ['physical', 'delivery', 'online'] as const
+/** Valida modalidades de atención; default ['physical']. */
+export function validateServiceModes(raw: unknown): import('@/types').ServiceMode[] {
+  if (!Array.isArray(raw)) return ['physical']
+  const modes = raw.map((v) => String(v)).filter((v) => (SERVICE_MODES as readonly string[]).includes(v)) as import('@/types').ServiceMode[]
+  return modes.length ? [...new Set(modes)] : ['physical']
+}
+
 export const PAYMENT_METHODS = ['nowpayments', 'usdt', 'binance_pay', 'airtm', 'uglycash', 'pago_movil', 'card_link', 'otro'] as const
 export type PaymentMethodName = (typeof PAYMENT_METHODS)[number]
 

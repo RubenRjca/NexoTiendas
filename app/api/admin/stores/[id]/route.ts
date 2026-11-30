@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAdminToken, ADMIN_COOKIE } from '@/lib/admin-auth'
 import { listStores, updateStore, deactivateStore } from '@/lib/store-repository'
-import { validateStoreForm, isValidPlan, sanitizeText } from '@/lib/validation'
+import { validateStoreForm, isValidPlan, sanitizeText, validateOpeningHours, validateServiceModes } from '@/lib/validation'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 import type { Store } from '@/types'
 
@@ -89,6 +89,8 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       url: v.url ?? current.url, plan: v.plan, priority: v.priority, hours: v.hours,
       logoUrl: v.logoUrl, tags: v.tags, active: v.active,
       instagram: v.instagram, tiktok: v.tiktok, facebook: v.facebook, originType: v.originType,
+      openingHours: patch.openingHours === undefined ? current.openingHours : validateOpeningHours(patch.openingHours),
+      serviceModes: patch.serviceModes === undefined ? current.serviceModes : validateServiceModes(patch.serviceModes),
       verified: patch.verified === undefined ? current.verified : Boolean(patch.verified),
       verifiedTier: (patch.verifiedTier as Store['verifiedTier']) ?? current.verifiedTier,
       status: (patch.status as Store['status']) ?? current.status,

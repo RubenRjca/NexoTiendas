@@ -1,7 +1,9 @@
 'use client'
 import Link from 'next/link'
-import { ExternalLink, Heart, MapPin, MessageCircle, Star, ShieldCheck, ShieldAlert, Award, Ticket } from 'lucide-react'
+import { ExternalLink, Heart, MapPin, MessageCircle, Star, ShieldCheck, ShieldAlert, Award, Ticket, Store as StoreIcon, Bike, Globe } from 'lucide-react'
 import { distanceLabel } from '@/lib/geo'
+import { OpenNowBadge } from '@/components/open-now-badge'
+import { SERVICE_MODE_LABEL } from '@/lib/opening-hours'
 import { categoryLabel } from '@/lib/constants'
 import type { Store } from '@/types'
 import { StoreMonogram } from './store-monogram'
@@ -80,12 +82,23 @@ export function StoreCard({ store, couponLabel, distanceKm }: { store: Store; co
 
       <p className="line-clamp-2 min-h-[2.5rem] text-[13px] leading-snug text-noche/80 dark:text-papel/85">{store.offer}.</p>
 
-      <div className="flex items-center justify-between text-[11px] font-semibold text-noche/60 dark:text-papel/60">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-semibold text-noche/60 dark:text-papel/60">
         <span className="inline-flex items-center gap-1" aria-label={`Calificación ${store.rating} de 5`}>
           <Star size={12} className="fill-gold text-gold" aria-hidden /> {store.rating.toFixed(1)}
           <span className="font-normal text-noche/45 dark:text-papel/45">({store.reviews.toLocaleString('es-VE')})</span>
         </span>
-        <span className="hidden sm:inline">{store.hours.split('·')[0]}</span>
+        <OpenNowBadge hours={store.openingHours} />
+      </div>
+      {/* Modalidad de atención */}
+      <div className="flex flex-wrap items-center gap-1.5" aria-label="Modalidad de atención">
+        {(store.serviceModes ?? ['physical']).map((m) => {
+          const Icon = m === 'physical' ? StoreIcon : m === 'delivery' ? Bike : Globe
+          return (
+            <span key={m} className="inline-flex items-center gap-1 rounded-full bg-noche/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-noche/60 dark:bg-white/5 dark:text-papel/60">
+              <Icon size={10} aria-hidden /> {SERVICE_MODE_LABEL[m]}
+            </span>
+          )
+        })}
       </div>
 
       <div className="mt-auto flex items-center gap-2">

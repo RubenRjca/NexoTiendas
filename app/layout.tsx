@@ -10,6 +10,8 @@ import '@fontsource/open-sans/700.css'
 import './globals.css'
 
 import { ThemeProvider, THEME_BOOTSTRAP_SCRIPT } from '@/components/theme-provider'
+import { EXPERIENCE_BOOTSTRAP_SCRIPT } from '@/components/use-device-experience'
+import { RetractableNav } from '@/components/retractable-nav'
 import { FavoritesProvider } from '@/components/favorites-context'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { Header } from '@/components/header'
@@ -82,6 +84,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Aplica el tema antes del primer paint (sin parpadeo). Solo lee localStorage/matchMedia. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        {/* v6: fija data-experience (app_installed / web_mobile / web_tablet / web_desktop / web_tv) antes del primer paint */}
+        <script dangerouslySetInnerHTML={{ __html: EXPERIENCE_BOOTSTRAP_SCRIPT }} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -92,9 +96,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <FavoritesProvider>
             <ServiceWorkerRegister />
-            <Header />
-            <main id="contenido" className="relative">{children}</main>
-            <Footer />
+            <RetractableNav />
+            <div className="nexo-rail-shift">
+              <Header />
+              <main id="contenido" className="relative">{children}</main>
+              <Footer />
+            </div>
             <BottomNav />
             <InstallPrompt />
           </FavoritesProvider>

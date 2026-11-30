@@ -2,12 +2,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Search, X, MapPin, ChevronDown, Loader2, ShieldCheck, Ticket, Navigation, Globe2, LayoutGrid,
+  Clock, Store as StoreIcon, Bike, Globe, ArrowUpDown, ArrowUp, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { COUNTRIES, countryByCode, regionsOf, citiesOf, regionLabelOf, haversineKm } from '@/lib/geo'
 import { CATEGORY_ICONS, CATEGORY_LABELS, CATEGORY_TINTS } from '@/features/stores/category-meta'
 import { COMMON_ZONES } from '@/lib/constants'
-import { filterStores, type StoreFilters } from '@/features/stores/search'
-import type { CategoryId, Store } from '@/types'
+import { filterStores, type StoreFilters, type StoreSort } from '@/features/stores/search'
+import { ALL_SERVICE_MODES, SERVICE_MODE_LABEL } from '@/lib/opening-hours'
+import { useDeviceExperience } from '@/components/use-device-experience'
+import { useRef } from 'react'
+import type { CategoryId, ServiceMode, Store } from '@/types'
 import { StoreCard } from '@/components/store-card'
 import { EmptyState } from '@/components/empty-state'
 
@@ -38,7 +42,15 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   const [geoNotice, setGeoNotice] = useState<string | null>(null)
   const [radiusKm, setRadiusKm] = useState<'all' | '2' | '5' | '10'>('all')
   const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null)
+  const [openNowOnly, setOpenNowOnly] = useState(false)
+  const [serviceMode, setServiceMode] = useState<ServiceMode | 'all'>('all')
+  const [letter, setLetter] = useState<string>('all')
+  const [sortBy, setSortBy] = useState<StoreSort>('relevance')
+  const [winStart, setWinStart] = useState(0)
   const [pending, setPending] = useState(false)
+  const exp = useDeviceExperience()
+  const appMode = exp === 'app_installed'
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   // v4: detección automática de ubicación (cabeceras Vercel) con respeto a la elección guardada
   useEffect(() => {
@@ -118,6 +130,14 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   }, [pending])
   const touch = () => setPending(true)
 
+  const goListTop = useCallback(() => {
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
+
+  // Ventana deslizante de ~6 tiendas (solo app instalada): reiniciar al cambiar filtros
+  const filterKey = `${query}|${country}|${state}|${city}|${zone}|${category}|${verifiedOnly}|${couponOnly}|${near}|${radiusKm}|${openNowOnly}|${serviceMode}|${letter}|${sortBy}`
+  useEffect(() => { setWinStart(0) }, [filterKey])
+
   const countryDef = countryByCode(country)
   const regions = regionsOf(country)
   const cities = state === 'all' ? [] : citiesOf(country, state)
@@ -150,8 +170,8 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   }, [near])
 
   const filters: StoreFilters = useMemo(
-    () => ({ query, country, state, city, zone, category, verifiedOnly }),
-    [query, country, state, city, zone, category, verifiedOnly],
+    () => ({ query, country, state, city, zone, category, verifiedOnly, openNowOnly, serviceMode, letter, sortBy }),
+    [query, country, state, city, zone, category, verifiedOnly, openNowOnly, serviceMode, letter, sortBy],
   )
 
   const distanceOf = useCallback(
@@ -176,15 +196,22 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
     return list
   }, [stores, filters, couponOnly, couponBySlug, near, userCoords, radiusKm, distanceOf])
   const featuredCount = results.filter((s) => s.plan !== 'basico').length
+  // v6 · Ventana acotada (~6 tiendas) en la app instalada
+  const WINDOW = 6
+  const winEnd = Math.min(winStart + WINDOW, results.length)
+  const visibleResults = appMode ? results.slice(winStart, winEnd) : results
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
   const reset = () => {
     setQuery(''); setCountry('VE'); setState('all'); setCity('all'); setZone('all'); setCategory('all')
-    setVerifiedOnly(false); setCouponOnly(false); setNear('off'); setUserCoords(null); setRadiusKm('all'); setGeoNotice(null); touch()
+    setVerifiedOnly(false); setCouponOnly(false); setNear('off'); setUserCoords(null); setRadiusKm('all'); setGeoNotice(null)
+    setOpenNowOnly(false); setServiceMode('all'); setLetter('all'); setSortBy('relevance'); setWinStart(0); touch(); goListTop()
   }
 
   const hasFilters =
     query.trim() !== '' || country !== 'VE' || state !== 'all' || city !== 'all' || zone !== 'all' ||
-    category !== 'all' || verifiedOnly || couponOnly || near === 'on'
+    category !== 'all' || verifiedOnly || couponOnly || near === 'on' ||
+    openNowOnly || serviceMode !== 'all' || letter !== 'all' || sortBy !== 'relevance'
 
   return (
     <section id="explorar" aria-labelledby="explorar-title" className="scroll-mt-24">
@@ -359,7 +386,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
         </button>
         <button
           type="button"
-          onClick={() => { setCouponOnly((v) => !v); touch() }}
+          onClick={() => { setCouponOnly((v) => !v); touch(); goListTop() }}
           aria-pressed={couponOnly}
           className={`inline-flex w-fit items-center gap-2 justify-self-start rounded-full border px-4 py-2 text-xs font-bold transition ${
             couponOnly
@@ -369,23 +396,146 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
         >
           <Ticket size={15} aria-hidden /> Con cupones activos{coupons.length > 0 && <span className="rounded-full bg-gold/25 px-1.5 text-[10px] font-extrabold">{coupons.length}</span>}
         </button>
+        <button
+          type="button"
+          onClick={() => { setOpenNowOnly((v) => !v); touch(); goListTop() }}
+          aria-pressed={openNowOnly}
+          className={`inline-flex w-fit items-center gap-2 justify-self-start rounded-full border px-4 py-2 text-xs font-bold transition ${
+            openNowOnly
+              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-300'
+              : 'border-noche/15 text-noche/70 hover:border-emerald-500 hover:text-emerald-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-emerald-300'
+          }`}
+        >
+          <Clock size={15} aria-hidden /> Abierto ahora
+        </button>
+      </div>
+
+      {/* Modalidad de atención (combinable con el resto) */}
+      <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por modalidad de atención">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Modalidad:</span>
+        {ALL_SERVICE_MODES.map((m) => {
+          const Icon = m === 'physical' ? StoreIcon : m === 'delivery' ? Bike : Globe
+          const active = serviceMode === m
+          return (
+            <button
+              key={m}
+              type="button"
+              onClick={() => { setServiceMode(active ? 'all' : m); touch(); goListTop() }}
+              aria-pressed={active}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[11px] font-bold transition ${
+                active
+                  ? 'border-violet-500 bg-violet-500/15 text-violet-700 ring-2 ring-violet-500 dark:text-violet-300'
+                  : 'border-noche/15 text-noche/70 hover:border-violet-500 hover:text-violet-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-violet-300'
+              }`}
+            >
+              <Icon size={13} aria-hidden /> {SERVICE_MODE_LABEL[m]}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Ordenar + buscador A–Z */}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-2 rounded-xl border border-noche/15 px-3 py-2 text-xs font-bold text-noche/75 dark:border-white/15 dark:text-papel/80">
+          <ArrowUpDown size={14} aria-hidden />
+          <span className="sr-only">Ordenar resultados</span>
+          <select
+            value={sortBy}
+            onChange={(e) => { setSortBy(e.target.value as StoreSort); touch() }}
+            aria-label="Ordenar resultados"
+            className="bg-transparent font-bold outline-none [&>option]:text-noche dark:[&>option]:text-noche"
+          >
+            <option value="relevance">Ordenar: recomendadas</option>
+            <option value="reviews">Mejores reseñas</option>
+            <option value="name">Nombre A–Z</option>
+          </select>
+        </label>
+        <div className="scrollbar-none -mx-1 flex max-w-full gap-1 overflow-x-auto px-1" role="group" aria-label="Filtrar por inicial del nombre">
+          <button
+            type="button"
+            onClick={() => { setLetter('all'); touch(); goListTop() }}
+            aria-pressed={letter === 'all'}
+            className={`h-8 shrink-0 rounded-lg border px-2.5 text-[11px] font-extrabold transition ${
+              letter === 'all' ? 'border-gold bg-gold text-noche' : 'border-noche/15 text-noche/65 hover:border-gold dark:border-white/15 dark:text-papel/65'
+            }`}
+          >
+            Todas
+          </button>
+          {LETTERS.map((l) => {
+            const active = letter === l.toLowerCase()
+            return (
+              <button
+                key={l}
+                type="button"
+                onClick={() => { setLetter(active ? 'all' : l.toLowerCase()); touch(); goListTop() }}
+                aria-pressed={active}
+                aria-label={`Nombres que empiezan con ${l}`}
+                className={`h-8 w-8 shrink-0 rounded-lg border text-[11px] font-extrabold transition ${
+                  active ? 'border-gold bg-gold text-noche' : 'border-noche/15 text-noche/65 hover:border-gold dark:border-white/15 dark:text-papel/65'
+                }`}
+              >
+                {l}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {/* Resultados */}
-      {results.length === 0 ? (
-        <div className="mt-6"><EmptyState onReset={reset} /></div>
-      ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {results.map((store) => (
-            <StoreCard
-              key={store.id}
-              store={store}
-              couponLabel={couponBySlug.get(store.slug) ?? null}
-              distanceKm={near === 'on' ? distanceOf(store) : null}
-            />
-          ))}
-        </div>
-      )}
+      <div ref={resultsRef} className="scroll-mt-24" aria-live="polite">
+        {results.length === 0 ? (
+          <div className="mt-6"><EmptyState onReset={reset} /></div>
+        ) : (
+          <>
+            <div className="nexo-results mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleResults.map((store) => (
+                <StoreCard
+                  key={store.id}
+                  store={store}
+                  couponLabel={couponBySlug.get(store.slug) ?? null}
+                  distanceKm={near === 'on' ? distanceOf(store) : null}
+                />
+              ))}
+            </div>
+            {/* v6 · Indicador discreto de ventana + navegación (app instalada) */}
+            {appMode && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-noche/10 bg-noche/[0.03] px-4 py-3 dark:border-white/10 dark:bg-white/5">
+                <p className="text-[11px] font-bold text-noche/70 dark:text-papel/70">
+                  Mostrando {winStart + 1}–{winEnd} de {results.length} tiendas
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setWinStart((v) => Math.max(0, v - WINDOW)); goListTop() }}
+                    disabled={winStart === 0}
+                    className="inline-flex items-center gap-1 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/75 transition enabled:hover:border-gold enabled:hover:text-noche disabled:opacity-35 dark:border-white/15 dark:text-papel/75"
+                    aria-label="Ver tiendas anteriores"
+                  >
+                    <ChevronLeft size={14} aria-hidden /> Anteriores
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setWinStart((v) => Math.min(Math.max(0, results.length - WINDOW), v + WINDOW)); goListTop() }}
+                    disabled={winEnd >= results.length}
+                    className="inline-flex items-center gap-1 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/75 transition enabled:hover:border-gold enabled:hover:text-noche disabled:opacity-35 dark:border-white/15 dark:text-papel/75"
+                    aria-label="Ver las siguientes 6 tiendas"
+                  >
+                    Siguientes <ChevronRight size={14} aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setWinStart(0); goListTop() }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-noche px-3 py-2 text-[11px] font-bold text-papel transition hover:brightness-110 dark:bg-gold dark:text-noche"
+                    aria-label="Volver al inicio de la lista"
+                  >
+                    <ArrowUp size={14} aria-hidden /> Inicio
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </section>
   )
 }

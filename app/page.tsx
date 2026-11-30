@@ -46,7 +46,7 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {/* ══════════ HERO ══════════ */}
-      <section className="relative overflow-hidden bg-noche text-papel">
+      <section className="web-only relative overflow-hidden bg-noche text-papel">
         {/* Degradados de ambiente */}
         <div aria-hidden className="pointer-events-none absolute -left-32 top-[-20%] h-96 w-96 rounded-full bg-violet-600/25 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -right-32 bottom-[-30%] h-96 w-96 rounded-full bg-gold/10 blur-3xl" />
@@ -132,7 +132,7 @@ export default function HomePage() {
       </div>
 
       {/* ══════════ CTA PARA COMERCIOS ══════════ */}
-      <section className="relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-noche-800 via-noche to-black py-14 text-papel">
+      <section className="web-only relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-noche-800 via-noche to-black py-14 text-papel">
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-72 w-[42rem] -translate-x-1/2 rounded-full bg-naranja/10 blur-3xl" />
         <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
           <p className="font-display text-xs font-bold uppercase tracking-[0.25em] text-gold">Para tiendas y oficios</p>

@@ -6,6 +6,7 @@
 //   efímero). Se informa al admin con `backend: 'memory'`.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { SEED_STORES } from '@/features/stores/seed-data'
+import { parseOpeningHours, parseServiceModes } from '@/lib/opening-hours'
 import type { Store } from '@/types'
 
 export type RepoBackend = 'supabase' | 'memory'
@@ -51,6 +52,8 @@ const mapRow = (r: Record<string, unknown>): Store => ({
   reviews: Number(r.reviews ?? 0),
   since: Number(r.since ?? new Date().getFullYear()),
   hours: String(r.hours ?? ''),
+  openingHours: parseOpeningHours(r.opening_hours),
+  serviceModes: parseServiceModes(r.service_modes),
   verified: Boolean(r.verified ?? false),
   verifiedAt: (r.verified_at ?? r.verifiedAt ?? null) as string | null,
   verifiedTier: (['none', 'verified', 'physical'].includes(String(r.verification_tier))
@@ -95,6 +98,8 @@ const toRow = (s: Partial<Store>) => ({
   ...(s.reviews !== undefined && { reviews: s.reviews }),
   ...(s.since !== undefined && { since: s.since }),
   ...(s.hours !== undefined && { hours: s.hours }),
+  ...(s.openingHours !== undefined && { opening_hours: s.openingHours }),
+  ...(s.serviceModes !== undefined && { service_modes: s.serviceModes }),
   ...(s.verified !== undefined && { verified: s.verified }),
   ...(s.verifiedAt !== undefined && { verified_at: s.verifiedAt }),
   ...(s.verifiedTier !== undefined && { verification_tier: s.verifiedTier, verified: s.verifiedTier !== 'none' }),

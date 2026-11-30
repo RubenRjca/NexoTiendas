@@ -7,7 +7,10 @@
 //   rank   = plan (VIP > Destacado > Básico) + prioridad manual + rating.
 import { normalizeForSearch } from '@/lib/validation'
 import { PLAN_WEIGHT } from '@/lib/constants'
-import type { CategoryId, Store } from '@/types'
+import { openState } from '@/lib/opening-hours'
+import type { CategoryId, ServiceMode, Store } from '@/types'
+
+export type StoreSort = 'relevance' | 'reviews' | 'name'
 
 export interface StoreFilters {
   query: string
@@ -19,6 +22,14 @@ export interface StoreFilters {
   category: CategoryId | 'all'
   verifiedOnly?: boolean
   couponOnly?: boolean
+  /** Solo tiendas abiertas en este momento */
+  openNowOnly?: boolean
+  /** Modalidad de atención */
+  serviceMode?: ServiceMode | 'all'
+  /** Letra inicial del nombre (buscador A–Z). 'all' = todas */
+  letter?: string | 'all'
+  /** Orden: relevance (planes), reviews (mejores reseñas), name (A–Z) */
+  sortBy?: StoreSort
 }
 
 export const EMPTY_FILTERS: StoreFilters = {
@@ -62,6 +73,18 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
     .filter((s) => s.active && (s.status ?? 'active') === 'active')
     .filter((s) => !filters.country || filters.country === 'all' || (s.countryCode ?? 'VE') === filters.country)
     .filter((s) => (filters.verifiedOnly ? s.verified : true))
+    .filter((s) => (filters.openNowOnly ? openState(s.openingHours)?.status === 'open' : true))
+    .filter((s) => {
+      const mode = filters.serviceMode ?? 'all'
+      if (mode === 'all') return true
+      return (s.serviceModes ?? ['physical']).includes(mode)
+    })
+    .filter((s) => {
+      const letter = filters.letter ?? 'all'
+      if (letter === 'all') return true
+      const normalized = normalizeForSearch(s.name).replace(/^(la|el|los|las)\s+/, '')
+      return normalized.startsWith(letter)
+    })
     .filter((s) => (filters.category === 'all' ? true : s.category === filters.category))
     .filter((s) => (filters.state === 'all' ? true : s.state === filters.state))
     .filter((s) => (filters.city === 'all' ? true : s.city === filters.city))
@@ -73,6 +96,11 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
     .map((s) => ({ s, text: tokens.length ? textScore(s, tokens) : 1 }))
     .filter(({ text }) => text > 0)
     .sort((a, b) => {
+      const sortBy = filters.sortBy ?? 'relevance'
+      if (sortBy === 'name') return a.s.name.localeCompare(b.s.name, 'es')
+      if (sortBy === 'reviews') {
+        return b.s.rating - a.s.rating || b.s.reviews - a.s.reviews || PLAN_WEIGHT[b.s.plan] - PLAN_WEIGHT[a.s.plan]
+      }
       const planA = PLAN_WEIGHT[a.s.plan]
       const planB = PLAN_WEIGHT[b.s.plan]
       if (planA !== planB) return planB - planA // VIP/Destacado siempre primero

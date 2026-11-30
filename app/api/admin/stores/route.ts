@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAdminToken, ADMIN_COOKIE } from '@/lib/admin-auth'
 import { listStores, createStore } from '@/lib/store-repository'
-import { validateStoreForm } from '@/lib/validation'
+import { validateStoreForm, validateOpeningHours, validateServiceModes } from '@/lib/validation'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 import type { Store } from '@/types'
 
@@ -42,7 +42,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cuerpo de petición inválido.' }, { status: 400 })
   }
 
-  const parsed = validateStoreForm(body as Record<string, unknown>)
+  const raw = body as Record<string, unknown>
+  const parsed = validateStoreForm(raw)
   if (!parsed.ok || !parsed.value) {
     return NextResponse.json({ ok: false, error: 'Revisa los campos marcados.', fieldErrors: parsed.errors }, { status: 422 })
   }
@@ -88,6 +89,9 @@ export async function POST(request: NextRequest) {
     tags: v.tags,
     logoColor: '#A855F7',
     logoUrl: v.logoUrl,
+    // v6: horario estructurado + modalidad (opcionales, aditivos)
+    openingHours: raw.openingHours === undefined ? null : validateOpeningHours(raw.openingHours),
+    serviceModes: raw.serviceModes === undefined ? undefined : validateServiceModes(raw.serviceModes),
   }
 
   try {

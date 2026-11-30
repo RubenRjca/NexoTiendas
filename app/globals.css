@@ -85,3 +85,53 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   v6 — Detección automática de entorno (data-experience en <html>)
+   ════════════════════════════════════════════════════════════════ */
+
+/* En la app instalada: la web promocional desaparece por completo */
+html[data-experience='app_installed'] .web-only { display: none !important; }
+
+/* web_tv — lectura a distancia: escala tipográfica +15% a +25% y
+   foco dorado generoso para control remoto; overscan safe padding */
+html[data-experience='web_tv'] { font-size: 117%; }
+html[data-experience='web_tv'] :focus-visible {
+  outline: 4px solid #f1c40f;
+  outline-offset: 4px;
+}
+html[data-experience='web_tv'] #contenido {
+  padding-inline: clamp(2.5rem, 4vw, 6rem);
+}
+html[data-experience='web_tv'] .nexo-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem !important;
+}
+html[data-experience='web_tv'] .card { border-width: 2px; }
+
+/* v6 — Riel retráctil de íconos (app_installed / web_desktop / web_tv) */
+:root { --nexo-rail: 0px; }
+html[data-experience='app_installed'],
+html[data-experience='web_desktop'],
+html[data-experience='web_tv'] { --nexo-rail: 56px; }
+html[data-experience='app_installed'].rail-open,
+html[data-experience='web_desktop'].rail-open,
+html[data-experience='web_tv'].rail-open { --nexo-rail: 224px; }
+
+.nexo-rail-shift {
+  padding-left: var(--nexo-rail);
+  transition: padding-left 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexo-rail-shift { transition: none; }
+}
+
+/* v6 — App instalada: catálogo en 2 columnas grandes y legibles */
+html[data-experience='app_installed'] .nexo-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@media (max-width: 380px) {
+  html[data-experience='app_installed'] .nexo-results {
+    grid-template-columns: 1fr !important;
+  }
+}

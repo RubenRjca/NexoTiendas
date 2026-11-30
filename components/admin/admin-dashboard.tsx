@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import {
   ShieldCheck, LogOut, Search, Plus, Pencil, Power, X, Save, Loader2, AlertCircle,
-  Crown, Star, Store as StoreIcon, Database, MemoryStick, ShieldAlert,
+  Crown, Star, Store as StoreIcon, Database, MemoryStick, ShieldAlert, Trash2, Clock3,
 } from 'lucide-react'
 import { PhotosManager } from '@/components/admin/photos-manager'
 import { AnnouncementsManager } from '@/components/admin/announcements-manager'
@@ -14,7 +14,8 @@ import { PaymentsManager } from '@/components/admin/payments-manager'
 import { VE_STATES, VE_LOCATIONS, CATEGORIES, STORE_STATUS_LABEL } from '@/lib/constants'
 import { AntiFraudPanel } from '@/components/admin/anti-fraud-panel'
 import { StoreMonogram } from '@/components/store-monogram'
-import type { CategoryId, Plan, Store } from '@/types'
+import { SERVICE_MODE_LABEL, ALL_SERVICE_MODES } from '@/lib/opening-hours'
+import type { CategoryId, Plan, ServiceMode, Store, OpeningBlock } from '@/types'
 
 type Backend = 'supabase' | 'memory'
 type ModalState = { mode: 'closed' } | { mode: 'edit'; store: Store } | { mode: 'new' }
@@ -312,9 +313,31 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
         }
       : EMPTY_FORM,
   )
+  const [serviceModes, setServiceModes] = useState<ServiceMode[]>(() => store?.serviceModes?.length ? [...store.serviceModes] : ['physical'])
+  const [openingHours, setOpeningHours] = useState<OpeningBlock[]>(() => store?.openingHours ? store.openingHours.map((b) => ({ ...b, d: [...b.d] })) : [])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  const toggleServiceMode = (m: ServiceMode) => {
+    setServiceModes((list) => {
+      const has = list.includes(m)
+      if (has && list.length === 1) return list // al menos una modalidad
+      return has ? list.filter((x) => x !== m) : [...list, m]
+    })
+  }
+  const toggleDay = (blockIndex: number, day: number) => {
+    setOpeningHours((blocks) => blocks.map((b, i) => {
+      if (i !== blockIndex) return b
+      const d = b.d.includes(day) ? b.d.filter((x) => x !== day) : [...b.d, day].sort((a, b2) => a - b2)
+      return { ...b, d }
+    }))
+  }
+  const setBlockTime = (blockIndex: number, key: 'o' | 'c', value: string) => {
+    setOpeningHours((blocks) => blocks.map((b, i) => (i === blockIndex ? { ...b, [key]: value } : b)))
+  }
+  const addBlock = () => setOpeningHours((blocks) => [...blocks, { d: [1, 2, 3, 4, 5], o: '09:00', c: '18:00' }])
+  const removeBlock = (blockIndex: number) => setOpeningHours((blocks) => blocks.filter((_, i) => i !== blockIndex))
 
   const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value
@@ -336,6 +359,8 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
       tiktok: form.tiktok.trim() || null,
       facebook: form.facebook.trim() || null,
       originType: form.originType,
+      serviceModes,
+      openingHours: openingHours.length > 0 ? openingHours.filter((b) => b.d.length > 0 && b.o && b.c) : null,
     }
     try {
       const res = await fetch(
@@ -389,7 +414,74 @@ function StoreFormModal({ mode, store, onClose, onSaved }: { mode: 'edit' | 'new
           {store?.id && (
             <PhotosManager storeId={store.id} plan={form.plan} />
           )}
-          <div><label htmlFor="f-hours" className={label}>Horario</label><input id="f-hours" value={form.hours} onChange={set('hours')} className="input-base" maxLength={120} />{fe('hours')}</div>
+          <div><label htmlFor="f-hours" className={label}>Horario (texto libre)</label><input id="f-hours" value={form.hours} onChange={set('hours')} className="input-base" maxLength={120} />{fe('hours')}</div>
+
+          {/* v6 — Modalidad de atención */}
+          <fieldset className="sm:col-span-2">
+            <legend className={label}>Modalidad de atención *</legend>
+            <div className="flex flex-wrap gap-2">
+              {ALL_SERVICE_MODES.map((m) => {
+                const active = serviceModes.includes(m)
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => toggleServiceMode(m)}
+                    aria-pressed={active}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-[11px] font-bold transition ${
+                      active
+                        ? 'border-violet-500 bg-violet-500/15 text-violet-700 ring-2 ring-violet-500 dark:text-violet-300'
+                        : 'border-noche/15 text-noche/60 hover:border-violet-500 dark:border-white/15 dark:text-papel/60'
+                    }`}
+                  >
+                    {SERVICE_MODE_LABEL[m]}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-1.5 text-[10px] text-noche/50 dark:text-papel/50">Puedes combinar varias (ej.: tienda física + delivery). Al menos una es obligatoria.</p>
+          </fieldset>
+
+          {/* v6 — Horario estructurado para “Abierto ahora” */}
+          <fieldset className="sm:col-span-2">
+            <legend className={label}><span className="inline-flex items-center gap-1.5"><Clock3 size={12} aria-hidden /> Horario estructurado (activa “Abierto ahora”)</span></legend>
+            {openingHours.length === 0 && (
+              <p className="rounded-xl border border-dashed border-noche/20 px-4 py-3 text-[11px] text-noche/55 dark:border-white/20 dark:text-papel/55">Sin bloques: se muestra solo el horario de texto libre y no hay estado en vivo.</p>
+            )}
+            <div className="space-y-2">
+              {openingHours.map((block, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2 rounded-2xl border border-noche/10 p-2.5 dark:border-white/10">
+                  <div className="flex gap-1" role="group" aria-label={`Días del bloque ${i + 1}`}>
+                    {['D', 'L', 'M', 'X', 'J', 'V', 'S'].map((dLabel, d) => {
+                      const active = block.d.includes(d)
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleDay(i, d)}
+                          aria-pressed={active}
+                          title={['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d]}
+                          className={`h-8 w-8 rounded-lg border text-[10px] font-extrabold transition ${
+                            active ? 'border-gold bg-gold text-noche' : 'border-noche/15 text-noche/55 hover:border-gold dark:border-white/15 dark:text-papel/55'
+                          }`}
+                        >
+                          {dLabel}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <label className="sr-only" htmlFor={`f-open-${i}`}>Abre</label>
+                  <input id={`f-open-${i}`} type="time" value={block.o} onChange={(e) => setBlockTime(i, 'o', e.target.value)} className="input-base !w-auto !px-2.5 !py-2 text-xs" aria-label="Hora de apertura" />
+                  <span className="text-xs font-bold text-noche/45 dark:text-papel/45">a</span>
+                  <label className="sr-only" htmlFor={`f-close-${i}`}>Cierra</label>
+                  <input id={`f-close-${i}`} type="time" value={block.c} onChange={(e) => setBlockTime(i, 'c', e.target.value)} className="input-base !w-auto !px-2.5 !py-2 text-xs" aria-label="Hora de cierre" />
+                  <button type="button" onClick={() => removeBlock(i)} aria-label={`Eliminar bloque ${i + 1}`} className="ml-auto rounded-lg p-2 text-red-500/80 transition hover:bg-red-500/10"><Trash2 size={16} aria-hidden /></button>
+                </div>
+              ))}
+            </div>
+            <button type="button" onClick={addBlock} className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/70 transition hover:border-gold hover:text-noche dark:border-white/15 dark:text-papel/70 dark:hover:text-gold"><Plus size={14} aria-hidden /> Agregar bloque</button>
+            <p className="mt-1.5 text-[10px] text-noche/50 dark:text-papel/50">Bloques por rango de días. Puedes cruzar medianoche (ej.: 18:00 → 02:00). Hora local de Venezuela.</p>
+          </fieldset>
           <div className="sm:col-span-2"><label htmlFor="f-tags" className={label}>Etiquetas (separadas por coma)</label><input id="f-tags" value={form.tags} onChange={set('tags')} className="input-base" placeholder="arepas, comida criolla, delivery" maxLength={300} />{fe('tags')}</div>
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-noche/10 px-4 py-3 dark:border-white/10 sm:col-span-2">
             <input type="checkbox" checked={form.active} onChange={set('active')} className="h-5 w-5 accent-emerald-500" />

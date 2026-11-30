@@ -10,7 +10,7 @@ import {
   ShoppingBag, Store, Shield, Sparkles, User, UserPlus, LogIn, ArrowRight, Tag, Briefcase, Heart,
   BellRing, LayoutGrid, Loader2, Globe, ChevronRight, Ticket, Share2,
 } from 'lucide-react'
-import { useStandalone } from '@/components/use-standalone'
+import { useDeviceExperience } from '@/components/use-device-experience'
 import { StoreMonogram } from '@/components/store-monogram'
 import { ShareAppButton } from '@/components/share-app-button'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
@@ -21,7 +21,8 @@ import type { StoreAnnouncement } from '@/types'
 const GUEST_KEY = 'nexo:guest-continue'
 
 export function StandaloneHome() {
-  const standalone = useStandalone()
+  const experience = useDeviceExperience()
+  const standalone = experience === 'app_installed'
   const [checked, setChecked] = useState(false)
   const [guest, setGuest] = useState(true)
   const [email, setEmail] = useState<string | null>(null)
@@ -72,7 +73,7 @@ export function StandaloneHome() {
   if (!standalone || !checked || guest) return null
 
   return (
-    <div role="main" aria-label="Inicio de Nexo Tiendas en modo app" className="fixed inset-0 z-50 overflow-y-auto bg-noche text-papel">
+    <div role="main" aria-label="Inicio de Nexo Tiendas en modo app" className="fixed inset-y-0 right-0 z-40 overflow-y-auto bg-noche text-papel" style={{ left: 'var(--nexo-rail)' }}>
       {/* Barra superior de la app */}
       <div className="sticky top-0 z-10 border-b border-white/10 bg-noche/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">

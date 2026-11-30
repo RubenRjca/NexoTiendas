@@ -18,6 +18,9 @@ export type StoreStatus = 'active' | 'pending_review' | 'suspended'
 /** Nivel de confianza (Módulo anti-fraude v3) */
 export type VerificationTier = 'none' | 'verified' | 'physical'
 
+/** Modalidad de atención de un comercio (v6) */
+export type ServiceMode = 'physical' | 'delivery' | 'online'
+
 /** Motivos de reporte de fraude (v3) */
 export type FraudReason = 'pago_adelantado' | 'ficticia_suplantacion' | 'vacante_falsa' | 'otro'
 
@@ -25,6 +28,13 @@ export interface StorePhoto {
   id: string
   url: string
   alt: string
+}
+
+/** Bloque horario de atención (v6). d: 0=domingo … 6=sábado */
+export interface OpeningBlock {
+  d: number[]
+  o: string
+  c: string
 }
 
 export interface Store {
@@ -72,6 +82,10 @@ export interface Store {
   reviews: number
   since: number
   hours: string
+  /** v6: horarios estructurados por bloques. d: 0=domingo … 6=sábado · o/c: 'HH:MM' (24h) */
+  openingHours?: OpeningBlock[] | null
+  /** v6: modalidades de atención (física / delivery-a domicilio / online) */
+  serviceModes?: ServiceMode[]
   tags: string[]
   /** Color de fondo del monograma cuando no hay logo externo */
   logoColor: string
