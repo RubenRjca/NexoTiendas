@@ -18,7 +18,7 @@ const jsonLd = {
       name: SITE_NAME,
       url: SITE_URL,
       description: SITE_DESCRIPTION,
-      inLanguage: 'es-VE',
+      inLanguage: 'es',
       potentialAction: {
         '@type': 'SearchAction',
         target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/?q={search_term_string}#explorar` },
@@ -30,7 +30,7 @@ const jsonLd = {
       name: SITE_NAME,
       url: SITE_URL,
       logo: `${SITE_URL}/icons/icon-512.png`,
-      areaServed: { '@type': 'Country', name: 'Venezuela' },
+      areaServed: { '@type': 'Place', name: 'Hispanoamérica' },
     },
   ],
 }
@@ -53,14 +53,14 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:gap-14 lg:py-20">
           <div className="text-center lg:text-left">
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-gold">
-              <MapPin size={12} aria-hidden /> Directorio nacional · Venezuela
+              <MapPin size={12} aria-hidden /> Red hispanohablante · Hispanoamérica
             </p>
             <h1 className="mt-5 font-display text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl xl:text-6xl">
               Tu conexión directa con el{' '}
               <span className="bg-gradient-to-r from-violet-400 via-amber-300 to-gold bg-clip-text text-transparent">comercio local</span>
             </h1>
             <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-papel/85 lg:mx-0">
-              Todas las tiendas, servicios y oficios de la red Nexo en un solo lugar ligero. Sin descargar 20 apps: una sola, gratis y para todo el país.
+              Todas las tiendas, servicios y oficios de la red Nexo en un solo lugar ligero. Sin descargar 20 apps: una sola, gratis, en toda Hispanoamérica.
             </p>
             <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row lg:justify-start sm:justify-center">
               <a href="#explorar" className="btn-gold w-full sm:w-auto">
@@ -106,7 +106,7 @@ export default function HomePage() {
           <dl className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-white/10 text-center sm:grid-cols-4">
             {[
               [`${SEED_STORES.length}+`, 'Tiendas piloto en la red'],
-              [`${totalStates}`, 'Estados con cobertura'],
+              [`${totalStates}`, 'Regiones con tiendas'],
               ['8', 'Categorías de comercio'],
               ['100%', 'Gratis para compradores'],
             ].map(([n, label]) => (

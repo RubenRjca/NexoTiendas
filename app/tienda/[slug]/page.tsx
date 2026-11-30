@@ -20,6 +20,7 @@ import { ShareStoreButton } from '@/components/share-store-button'
 import { ReportFraudButton } from '@/components/report-fraud-button'
 import { SecureExternalLink } from '@/components/secure-external-link'
 import { RefWelcome } from '@/components/ref-welcome'
+import { CouponClaim } from '@/components/coupon-claim'
 
 export function generateStaticParams() {
   return SEED_STORES.map((s) => ({ slug: s.slug }))
@@ -195,6 +196,8 @@ export default function StoreDetailPage({ params }: { params: { slug: string } }
 
         {/* ── Panel de acción ── */}
         <aside className="flex flex-col gap-4">
+          <CouponClaim slug={store.slug} storeName={store.name} />
+
           <div className="card p-6">
             <h2 className="font-display text-sm font-bold uppercase tracking-widest text-noche/55 dark:text-papel/55">Contacto directo</h2>
             <p className="mt-1 text-xs text-noche/60 dark:text-papel/60">Al visitar, tu historial se guarda solo en tu dispositivo.</p>

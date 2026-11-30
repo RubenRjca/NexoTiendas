@@ -30,6 +30,10 @@ const mapRow = (r: Record<string, unknown>): Store => ({
   id: String(r.id),
   slug: String(r.slug ?? r.id),
   name: String(r.name ?? ''),
+  countryCode: String(r.country_code ?? 'VE'),
+  currency: String(r.currency ?? 'VES'),
+  lat: r.lat === null || r.lat === undefined ? null : Number(r.lat),
+  lng: r.lng === null || r.lng === undefined ? null : Number(r.lng),
   offer: String(r.offer ?? ''),
   description: String(r.description ?? ''),
   category: String(r.category ?? 'otros') as Store['category'],
@@ -68,6 +72,10 @@ const mapRow = (r: Record<string, unknown>): Store => ({
 })
 
 const toRow = (s: Partial<Store>) => ({
+  ...(s.countryCode !== undefined && { country_code: s.countryCode }),
+  ...(s.currency !== undefined && { currency: s.currency }),
+  ...(s.lat !== undefined && { lat: s.lat }),
+  ...(s.lng !== undefined && { lng: s.lng }),
   ...(s.slug !== undefined && { slug: s.slug }),
   ...(s.name !== undefined && { name: s.name }),
   ...(s.offer !== undefined && { offer: s.offer }),

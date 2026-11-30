@@ -85,7 +85,7 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hola@nexo
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nexotiendas.vercel.app').replace(/\/$/, '')
 export const SITE_NAME = 'Nexo Tiendas'
 export const SITE_DESCRIPTION =
-  'La super-app del comercio local venezolano: tiendas, servicios, oficios y emprendimientos de todo el país en un solo lugar. Instálala gratis y ahorra los megas de tu teléfono.'
+  'La super-app del comercio local hispanohablante: tiendas, servicios, oficios y emprendimientos de toda la región en un solo lugar. Instálala gratis y ahorra los megas de tu teléfono.'
 
 /** wa.me deep link con texto pre-llenado */
 export const whatsappLink = (message: string, number: string = CONTACT_WHATSAPP) =>

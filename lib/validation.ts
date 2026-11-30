@@ -330,3 +330,133 @@ export function validateFraudReport(input: Record<string, unknown>): {
     },
   }
 }
+
+// ── v4 · Cupones digitales ─────────────────────────────────────
+export interface CouponInput {
+  storeSlug: string
+  type: 'discount_percent' | 'free_product' | 'free_service'
+  title: string
+  conditions: string | null
+  percent: number | null
+  stockMode: 'unlimited' | 'limited'
+  stockTotal: number | null
+  expiresAt: string
+}
+
+export function validateCoupon(input: Record<string, unknown>): {
+  ok: boolean
+  errors: FieldErrors
+  value?: CouponInput
+} {
+  const errors: FieldErrors = {}
+  const storeSlug = sanitizeText(input.storeSlug, 80)
+  const type = String(input.type ?? '')
+  const title = sanitizeText(input.title, 120)
+  const conditions = sanitizeText(input.conditions ?? '', 280) || null
+  const stockMode = String(input.stockMode ?? 'unlimited')
+  const expiresAt = sanitizeText(input.expiresAt, 40)
+
+  const percentRaw = input.percent === null || input.percent === undefined || input.percent === '' ? null : Number(input.percent)
+  const stockRaw = input.stockTotal === null || input.stockTotal === undefined || input.stockTotal === '' ? null : Number(input.stockTotal)
+
+  if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(storeSlug)) errors.storeSlug = 'Tienda inválida.'
+  if (!['discount_percent', 'free_product', 'free_service'].includes(type)) errors.type = 'Tipo de beneficio inválido.'
+  if (title.length < 4) errors.title = 'El título debe tener al menos 4 caracteres.'
+  if (type === 'discount_percent') {
+    if (percentRaw === null || !Number.isFinite(percentRaw) || percentRaw < 1 || percentRaw > 90) {
+      errors.percent = 'El porcentaje debe estar entre 1 y 90.'
+    }
+  }
+  if (!['unlimited', 'limited'].includes(stockMode)) errors.stockMode = 'Modo de stock inválido.'
+  if (stockMode === 'limited') {
+    if (stockRaw === null || !Number.isFinite(stockRaw) || stockRaw < 1 || stockRaw > 100000) {
+      errors.stockTotal = 'Indica el total de cupones (1–100000).'
+    }
+  }
+  const exp = Date.parse(expiresAt)
+  if (!Number.isFinite(exp)) {
+    errors.expiresAt = 'Fecha de vencimiento inválida.'
+  } else if (exp <= Date.now()) {
+    errors.expiresAt = 'El cupón debe vencer en el futuro.'
+  }
+
+  if (Object.keys(errors).length) return { ok: false, errors }
+  return {
+    ok: true,
+    errors,
+    value: {
+      storeSlug, type: type as CouponInput['type'], title, conditions,
+      percent: type === 'discount_percent' ? Math.trunc(percentRaw as number) : null,
+      stockMode: stockMode as CouponInput['stockMode'],
+      stockTotal: stockMode === 'limited' ? Math.trunc(stockRaw as number) : null,
+      expiresAt: new Date(exp).toISOString(),
+    },
+  }
+}
+
+const COUPON_CODE_RE = /^NX-[A-Z0-9]{6,12}$/
+
+export function validateCouponClaim(input: Record<string, unknown>): { ok: boolean; errors: FieldErrors; value?: { couponId: string } } {
+  const errors: FieldErrors = {}
+  const couponId = sanitizeText(input.couponId, 40)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(couponId)) errors.couponId = 'Cupón inválido.'
+  if (Object.keys(errors).length) return { ok: false, errors }
+  return { ok: true, errors, value: { couponId } }
+}
+
+export function validateCouponRedeem(input: Record<string, unknown>): { ok: boolean; errors: FieldErrors; value?: { code: string } } {
+  const errors: FieldErrors = {}
+  const code = sanitizeText(input.code, 20).toUpperCase()
+  if (!COUPON_CODE_RE.test(code)) errors.code = 'Código inválido (formato NX-XXXXXXXX).'
+  if (Object.keys(errors).length) return { ok: false, errors }
+  return { ok: true, errors, value: { code } }
+}
+
+// ── v4 · Cobros de planes ──────────────────────────────────────
+export const PAYMENT_METHODS = ['nowpayments', 'usdt', 'binance_pay', 'airtm', 'uglycash', 'pago_movil', 'card_link', 'otro'] as const
+export type PaymentMethodName = (typeof PAYMENT_METHODS)[number]
+
+export interface PaymentSubmissionInput {
+  storeSlug: string | null
+  businessName: string | null
+  plan: Plan
+  amountUsd: number
+  method: PaymentMethodName
+  reference: string
+  payerContact: string | null
+  note: string | null
+}
+
+export function validatePaymentSubmission(input: Record<string, unknown>): {
+  ok: boolean
+  errors: FieldErrors
+  value?: PaymentSubmissionInput
+} {
+  const errors: FieldErrors = {}
+  const storeSlug = sanitizeText(input.storeSlug ?? '', 80) || null
+  const businessName = sanitizeText(input.businessName ?? '', 120) || null
+  const plan = String(input.plan ?? '')
+  const method = String(input.method ?? '')
+  const reference = sanitizeText(input.reference, 120)
+  const payerContact = sanitizeText(input.payerContact ?? '', 120) || null
+  const note = sanitizeText(input.note ?? '', 400) || null
+  const amountUsd = Number(input.amountUsd)
+
+  if (!isValidPlan(plan)) errors.plan = 'Plan inválido (basico | destacado | vip).'
+  if (!PAYMENT_METHODS.includes(method as PaymentMethodName)) errors.method = 'Método de pago inválido.'
+  if (storeSlug !== null && !/^[a-z0-9][a-z0-9-]{1,79}$/.test(storeSlug)) errors.storeSlug = 'Slug de tienda inválido.'
+  if (!storeSlug && !businessName) errors.businessName = 'Indica el nombre de tu negocio (o el slug de tu tienda en Nexo).'
+  if (!Number.isFinite(amountUsd) || amountUsd <= 0 || amountUsd > 100000) errors.amountUsd = 'Monto inválido.'
+  if (reference.length < 4) errors.reference = 'Ingresa la referencia u operación del pago (mín. 4 caracteres).'
+
+  if (Object.keys(errors).length) return { ok: false, errors }
+  return {
+    ok: true,
+    errors,
+    value: {
+      storeSlug, businessName, plan: plan as Plan, method: method as PaymentMethodName,
+      amountUsd: Math.round(amountUsd * 100) / 100, reference, payerContact, note,
+    },
+  }
+}
+

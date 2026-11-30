@@ -31,6 +31,13 @@ export interface Store {
   id: string
   slug: string
   name: string
+  /** v4: país de operación (ISO 3166-1 alpha-2, mayúsculas). Default VE */
+  countryCode?: string
+  /** v4: moneda principal de la tienda (ISO 4217). Default por país (VE→VES) */
+  currency?: string
+  /** v4: coordenadas opcionales (para "Cerca de mí" / distancia) */
+  lat?: number | null
+  lng?: number | null
   /** Frase directa: "Aquí compras…" / "Servicio de…" */
   offer: string
   description: string
@@ -152,4 +159,81 @@ export interface HistoryEntry {
 export interface AdminSessionPayload {
   sub: string
   exp: number
+}
+
+// ── v4 · Cupones digitales ─────────────────────────────────────
+export type CouponType = 'discount_percent' | 'free_product' | 'free_service'
+export type CouponStockMode = 'unlimited' | 'limited'
+export type CouponStatus = 'claimed' | 'redeemed' | 'expired'
+
+export interface StoreCoupon {
+  id: string
+  storeSlug: string
+  type: CouponType
+  title: string
+  conditions?: string | null
+  /** discount_percent → 1..90 */
+  percent?: number | null
+  stockMode: CouponStockMode
+  stockTotal?: number | null
+  claimedCount: number
+  redeemedCount: number
+  expiresAt: string
+  active: boolean
+  createdAt: string
+}
+
+export interface CouponRedemption {
+  id: string
+  couponId: string
+  code: string
+  status: CouponStatus
+  redeemedAt?: string | null
+  createdAt: string
+}
+
+/** Etiqueta corta mostrada en tarjetas y filtro "Con cupones activos" */
+export interface ActiveCouponBadge {
+  couponId: string
+  storeSlug: string
+  type: CouponType
+  label: string
+}
+
+// ── v4 · Cobros de planes (USD / cripto) ───────────────────────
+export type PaymentMethod =
+  | 'nowpayments' | 'usdt' | 'binance_pay' | 'airtm' | 'uglycash' | 'pago_movil' | 'card_link' | 'otro'
+
+export type PaymentSubmissionStatus = 'pending_review' | 'approved' | 'rejected' | 'confirmed'
+
+export interface PaymentSubmission {
+  id: string
+  storeSlug?: string | null
+  businessName?: string | null
+  plan: Plan
+  amountUsd: number
+  method: PaymentMethod
+  reference: string
+  payerContact?: string | null
+  note?: string | null
+  status: PaymentSubmissionStatus
+  createdAt: string
+  reviewedAt?: string | null
+}
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  nowpayments: 'NOWPayments (factura)',
+  usdt: 'USDT (TRC20/BEP20)',
+  binance_pay: 'Binance Pay',
+  airtm: 'Airtm',
+  uglycash: 'Uglycash',
+  pago_movil: 'Pago Móvil',
+  card_link: 'Tarjeta / enlace de pago',
+  otro: 'Otro',
+}
+
+export const COUPON_TYPE_LABEL: Record<CouponType, string> = {
+  discount_percent: 'Descuento %',
+  free_product: 'Producto gratis',
+  free_service: 'Servicio de cortesía',
 }

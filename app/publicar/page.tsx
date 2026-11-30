@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { Crown, Star, Store, Check, X as XIcon, Megaphone, TrendingUp, Network, MessageCircle, BadgePercent, MousePointerClick } from 'lucide-react'
 import { PublicarForm } from '@/features/publicar/publicar-form'
 import { PLANS, whatsappLink } from '@/lib/constants'
@@ -92,6 +93,9 @@ export default function PublicarPage() {
                   <li key={f} className="flex items-start gap-2 text-noche/40 dark:text-papel/40"><XIcon size={16} className="mt-0.5 shrink-0" aria-hidden /> {f}</li>
                 ))}
               </ul>
+              <Link href={`/checkout?plan=${id}`} className="btn-gold mt-5 w-full justify-center text-xs">
+                Activar {PLANS[id].label} — ${PLANS[id].monthlyUsd} USD/mes
+              </Link>
             </div>
           ))}
         </div>

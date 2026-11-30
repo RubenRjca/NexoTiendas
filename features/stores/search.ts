@@ -11,11 +11,14 @@ import type { CategoryId, Store } from '@/types'
 
 export interface StoreFilters {
   query: string
+  /** País (ISO 3166-1 alpha-2). 'all' = toda la red */
+  country?: string | 'all'
   state: string | 'all'
   city: string | 'all'
   zone: string | 'all'
   category: CategoryId | 'all'
   verifiedOnly?: boolean
+  couponOnly?: boolean
 }
 
 export const EMPTY_FILTERS: StoreFilters = {
@@ -57,6 +60,7 @@ export function filterStores(stores: Store[], filters: StoreFilters): Store[] {
 
   return stores
     .filter((s) => s.active && (s.status ?? 'active') === 'active')
+    .filter((s) => !filters.country || filters.country === 'all' || (s.countryCode ?? 'VE') === filters.country)
     .filter((s) => (filters.verifiedOnly ? s.verified : true))
     .filter((s) => (filters.category === 'all' ? true : s.category === filters.category))
     .filter((s) => (filters.state === 'all' ? true : s.state === filters.state))

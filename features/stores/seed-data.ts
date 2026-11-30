@@ -5,7 +5,7 @@ import type { Store } from '@/types'
 
 export const SEED_STORES: Store[] = [
   {
-    id: 'store-viste-bien', slug: 'viste-bien', name: 'Viste Bien',
+    id: 'store-viste-bien', countryCode: 'VE', currency: 'VES', lat: 10.4968, lng: -66.8529, slug: 'viste-bien', name: 'Viste Bien',
     offer: 'Aquí compras moda femenina y calzado',
     description: 'Boutique de moda femenina en Chacao: vestidos, blusas, jeans, calzado y accesorios. Ropa casual y de fiesta, tallas desde la S hasta la 3XL, cambios y apartados con pago móvil.',
     category: 'ropa', state: 'Distrito Capital', city: 'Caracas', zone: 'Chacao',
@@ -23,7 +23,7 @@ export const SEED_STORES: Store[] = [
     photos: [{"id": "ph-vb-1", "url": "/gallery/viste-bien-1.jpg", "alt": "Interior de la boutique Viste Bien con percheros de vestidos"}, {"id": "ph-vb-2", "url": "/gallery/viste-bien-2.jpg", "alt": "Pared de zapatos de mujer en exhibición"}, {"id": "ph-vb-3", "url": "/gallery/viste-bien-3.jpg", "alt": "Vitrina de moda femenina al anochecer"}],
   },
   {
-    id: 'store-panaderia-espiga', slug: 'panaderia-la-espiga-dorada', name: 'Panadería La Espiga Dorada',
+    id: 'store-panaderia-espiga', countryCode: 'VE', currency: 'VES', lat: 10.2442, lng: -67.5896, slug: 'panaderia-la-espiga-dorada', name: 'Panadería La Espiga Dorada',
     offer: 'Aquí compras pan artesanal y café',
     description: 'Panadería artesanal maracayera desde 2009: pan de leña, golfeados, cangrejos, café de altura y quesos del país. Despachos a domicilio en Maracay y El Limón, y apartes por WhatsApp.',
     category: 'comida', state: 'Aragua', city: 'Maracay', zone: 'Centro',
@@ -40,7 +40,7 @@ export const SEED_STORES: Store[] = [
     photos: [{"id": "ph-es-1", "url": "/gallery/espiga-1.jpg", "alt": "Panes artesanales recién horneados en el mostrador"}, {"id": "ph-es-2", "url": "/gallery/espiga-2.jpg", "alt": "Desayuno con café y golfeados de la casa"}],
   },
   {
-    id: 'store-rapidito', slug: 'rapidito-encomiendas', name: 'Rapidito Encomiendas',
+    id: 'store-rapidito', countryCode: 'VE', currency: 'VES', lat: 10.4808, lng: -66.8623, slug: 'rapidito-encomiendas', name: 'Rapidito Encomiendas',
     offer: 'Servicio de envíos y encomiendas nacionales',
     description: 'Encomiendas y carga fraccionada a toda Venezuela en 24–72h: documentos, medicinas, repuestos y mercancía. Recolección a domicilio en Caracas, guías digitales y pago móvil al recibir.',
     category: 'servicios', state: 'Distrito Capital', city: 'Caracas', zone: 'El Marqués',
@@ -56,7 +56,7 @@ export const SEED_STORES: Store[] = [
     facebook: "https://www.facebook.com/rapiditoencomiendas",
   },
   {
-    id: 'store-sabores-de-mi-tierra', slug: 'sabores-de-mi-tierra', name: 'Sabores de mi Tierra',
+    id: 'store-sabores-de-mi-tierra', countryCode: 'VE', currency: 'VES', lat: 10.2444, lng: -68.0075, slug: 'sabores-de-mi-tierra', name: 'Sabores de mi Tierra',
     offer: 'Aquí compras comida criolla y postres artesanales',
     description: 'Cocina venezolana en Valencia: pabellón, arepas gourmet, hallacas por encargo, tequeños y postres caseros. Almuerzos ejecutivos lunes a viernes y catering para eventos.',
     category: 'comida', state: 'Carabobo', city: 'Valencia', zone: 'Naguanagua',
@@ -74,7 +74,7 @@ export const SEED_STORES: Store[] = [
     photos: [{"id": "ph-sd-1", "url": "/gallery/sabores-1.jpg", "alt": "Plato de pabellón criollo servido"}, {"id": "ph-sd-2", "url": "/gallery/sabores-2.jpg", "alt": "Tabla de arepas gourmet y tequeños"}],
   },
   {
-    id: 'store-tecnofix', slug: 'tecnofix-valencia', name: 'TecnoFix Valencia',
+    id: 'store-tecnofix', countryCode: 'VE', currency: 'VES', lat: 10.1621, lng: -68.0077, slug: 'tecnofix-valencia', name: 'TecnoFix Valencia',
     offer: 'Servicio técnico de celulares y laptops',
     description: 'Centro de servicio: cambio de pantallas, baterías, puertos de carga y recuperación de equipos Apple, Samsung, Xiaomi y Huawei. Diagnóstico gratis sin compromiso y garantía de 90 días.',
     category: 'tecnologia', state: 'Carabobo', city: 'Valencia', zone: 'Centro',
@@ -92,7 +92,7 @@ export const SEED_STORES: Store[] = [
     photos: [{"id": "ph-tf-1", "url": "/gallery/tecnofix-1.jpg", "alt": "Técnico reemplazando la pantalla de un teléfono"}],
   },
   {
-    id: 'store-belleza-divina', slug: 'belleza-divina', name: 'Belleza Divina Estética',
+    id: 'store-belleza-divina', countryCode: 'VE', currency: 'VES', lat: 10.496, lng: -66.8488, slug: 'belleza-divina', name: 'Belleza Divina Estética',
     offer: 'Servicio de estética, uñas y cabello',
     description: 'Estética integral en Los Palos Grandes: manicura y pedicura, tintes, cortes, cejas tatuadas, depilación y paquetes de novias. Citas por WhatsApp con descuentos para combos.',
     category: 'salud', state: 'Distrito Capital', city: 'Caracas', zone: 'Los Palos Grandes',
@@ -107,7 +107,7 @@ export const SEED_STORES: Store[] = [
     instagram: "https://www.instagram.com/bellezadivina.lpq",
   },
   {
-    id: 'store-vet-sanmarcos', slug: 'veterinaria-san-marcos', name: 'Clínica Veterinaria San Marcos',
+    id: 'store-vet-sanmarcos', countryCode: 'VE', currency: 'VES', lat: 10.1364, lng: -64.69, slug: 'veterinaria-san-marcos', name: 'Clínica Veterinaria San Marcos',
     offer: 'Servicio veterinario 24 horas',
     description: 'Urgencias veterinarias 24/7 en Barcelona: consulta general, cirugía, vacunas, laboratorio y hospitalización. Veterinarios certificados y farmacia propia dentro de la clínica.',
     category: 'salud', state: 'Anzoátegui', city: 'Barcelona', zone: 'Centro',
@@ -123,7 +123,7 @@ export const SEED_STORES: Store[] = [
     facebook: "https://www.facebook.com/vetsanmarcos",
   },
   {
-    id: 'store-abasto-dona-carmen', slug: 'abasto-dona-carmen', name: 'Abasto Doña Carmen',
+    id: 'store-abasto-dona-carmen', countryCode: 'VE', currency: 'VES', lat: 10.0697, lng: -69.3544, slug: 'abasto-dona-carmen', name: 'Abasto Doña Carmen',
     offer: 'Aquí compras víveres y artículos de primera necesidad',
     description: 'Bodegón de barrio en el centro de Barquisimeto: víveres, huevos, quesos, embutidos, detergentes y combos familiares por quincena. Delivery en bicicleta a toda la zona Centro y La Granja.',
     category: 'mercado', state: 'Lara', city: 'Barquisimeto', zone: 'Centro',
@@ -138,7 +138,7 @@ export const SEED_STORES: Store[] = [
     photos: [{"id": "ph-dc-1", "url": "/gallery/abasto-1.jpg", "alt": "Estantes del bodegón con víveres y huevos"}],
   },
   {
-    id: 'store-repuestos-el-chamo', slug: 'repuestos-el-chamo', name: 'Repuestos El Chamo',
+    id: 'store-repuestos-el-chamo', countryCode: 'VE', currency: 'VES', lat: 10.6551, lng: -71.6395, slug: 'repuestos-el-chamo', name: 'Repuestos El Chamo',
     offer: 'Aquí compras repuestos de motos y carros',
     description: 'Repuestos originales y alternativos en Maracaibo: carburadores, pastillas de freno, suspensión, aceite y filtros. Asesoría por WhatsApp con fotos y despacho nacional por encomienda.',
     category: 'repuestos', state: 'Zulia', city: 'Maracaibo', zone: 'Centro',
@@ -152,7 +152,7 @@ export const SEED_STORES: Store[] = [
     logoColor: '#F97316',
   },
   {
-    id: 'store-richard-electricista', slug: 'richard-perez-electricista', name: 'Richard Pérez — Electricista Certificado',
+    id: 'store-richard-electricista', countryCode: 'VE', currency: 'VES', lat: 8.5899, lng: -71.1577, slug: 'richard-perez-electricista', name: 'Richard Pérez — Electricista Certificado',
     offer: 'Servicio de electricidad residencial y comercial',
     description: 'Electricista con 12 años de oficio en Mérida: instalaciones, tableros, alumbrado, cortocircuitos y mantenimiento preventivo. Técnicos verificados, factura legal y garantía por escrito.',
     category: 'servicios', state: 'Mérida', city: 'Mérida', zone: 'Centro',
@@ -166,7 +166,7 @@ export const SEED_STORES: Store[] = [
     logoColor: '#EAB308',
   },
   {
-    id: 'store-libreria-pensamiento', slug: 'libreria-el-pensamiento', name: 'Librería El Pensamiento',
+    id: 'store-libreria-pensamiento', countryCode: 'VE', currency: 'VES', lat: 7.7667, lng: -72.225, slug: 'libreria-el-pensamiento', name: 'Librería El Pensamiento',
     offer: 'Aquí compras libros, útiles y papelería',
     description: 'Librería tachirense con 9.000 títulos en catálogo: literatura venezolana, textos universitarios, útiles escolares y fotocopiado. Encargos por WhatsApp y entregas en San Cristóbal.',
     category: 'otros', state: 'Táchira', city: 'San Cristóbal', zone: 'Barrio Obrero',
@@ -180,7 +180,7 @@ export const SEED_STORES: Store[] = [
     logoColor: '#8B5CF6',
   },
   {
-    id: 'store-campo-hogar', slug: 'campo-y-hogar', name: 'Campo & Hogar Agrotienda',
+    id: 'store-campo-hogar', countryCode: 'VE', currency: 'VES', lat: 10.1993, lng: -64.7595, slug: 'campo-y-hogar', name: 'Campo & Hogar Agrotienda',
     offer: 'Aquí compras agroquímicos y artículos de campo',
     description: 'Agrotienda en Puerto La Cruz: fertilizantes, semillas, mangueras, herramientas y alimento concentrado para animales. Asesoría técnica en finca y entregas en la zona norte de Anzoátegui.',
     category: 'mercado', state: 'Anzoátegui', city: 'Puerto La Cruz', zone: 'Centro',
@@ -194,7 +194,7 @@ export const SEED_STORES: Store[] = [
     logoColor: '#22C55E',
   },
   {
-    id: 'store-outlet-calzado', slug: 'outlet-calzado-y-mas', name: 'Outlet Calzado y Más',
+    id: 'store-outlet-calzado', countryCode: 'VE', currency: 'VES', lat: 10.1965, lng: -68.0062, slug: 'outlet-calzado-y-mas', name: 'Outlet Calzado y Más',
     offer: 'Aquí compras calzado y ropa de marcas en oferta',
     description: 'Outlet en Lechería con temporadas de descuentos de hasta 60%: zapatos deportivos, formales y casuales, ropa infantil y bolsos. Tallas surtidas y apartados contra pago móvil.',
     category: 'ropa', state: 'Anzoátegui', city: 'Lechería', zone: 'Diego Bautista Urbaneja',
@@ -208,7 +208,7 @@ export const SEED_STORES: Store[] = [
     logoColor: '#F43F5E',
   },
   {
-    id: 'store-limpieza-express', slug: 'limpieza-express-del-hogar', name: 'Limpieza Express del Hogar',
+    id: 'store-limpieza-express', countryCode: 'VE', currency: 'VES', lat: 10.169, lng: -68.013, slug: 'limpieza-express-del-hogar', name: 'Limpieza Express del Hogar',
     offer: 'Servicio de limpieza profesional del hogar y oficinas',
     description: 'Equipo de limpieza doméstica y corporativa en Valencia y San Diego: limpieza profunda, post-construcción, ventanas y mantenimiento periódico por contrato. Personal uniformado y asegurado.',
     category: 'servicios', state: 'Carabobo', city: 'Valencia', zone: 'San Diego',

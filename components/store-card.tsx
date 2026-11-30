@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { ExternalLink, Heart, MapPin, MessageCircle, Star, ShieldCheck, ShieldAlert, Award } from 'lucide-react'
+import { ExternalLink, Heart, MapPin, MessageCircle, Star, ShieldCheck, ShieldAlert, Award, Ticket } from 'lucide-react'
+import { distanceLabel } from '@/lib/geo'
 import { categoryLabel } from '@/lib/constants'
 import type { Store } from '@/types'
 import { StoreMonogram } from './store-monogram'
@@ -11,7 +12,7 @@ import { SecureExternalLink } from './secure-external-link'
 /** Registra la visita en el historial local (al confirmar el aviso de seguridad). */
 
 
-export function StoreCard({ store }: { store: Store }) {
+export function StoreCard({ store, couponLabel, distanceKm }: { store: Store; couponLabel?: string | null; distanceKm?: number | null }) {
   const { isFavorite, toggleFavorite, recordVisit, hydrated } = useFavorites()
   const fav = hydrated && isFavorite(store.slug)
 
@@ -53,6 +54,18 @@ export function StoreCard({ store }: { store: Store }) {
           <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-noche/60 dark:text-papel/60">
             <MapPin size={11} aria-hidden /> {store.zone ? `${store.zone}, ` : ''}{store.city} · {categoryLabel(store.category)}
           </p>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            {couponLabel && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-gold/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-gold" title="Cupón activo — canjéalo en la ficha de la tienda">
+                <Ticket size={10} aria-hidden /> Cupón · {couponLabel}
+              </span>
+            )}
+            {typeof distanceKm === 'number' && Number.isFinite(distanceKm) && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+                a {distanceLabel(distanceKm)}
+              </span>
+            )}
+          </span>
         </div>
         <button
           type="button"

@@ -9,6 +9,8 @@ import {
 import { PhotosManager } from '@/components/admin/photos-manager'
 import { AnnouncementsManager } from '@/components/admin/announcements-manager'
 import { JobsManager } from '@/components/admin/jobs-manager'
+import { CouponsManager } from '@/components/admin/coupons-manager'
+import { PaymentsManager } from '@/components/admin/payments-manager'
 import { VE_STATES, VE_LOCATIONS, CATEGORIES, STORE_STATUS_LABEL } from '@/lib/constants'
 import { AntiFraudPanel } from '@/components/admin/anti-fraud-panel'
 import { StoreMonogram } from '@/components/store-monogram'
@@ -278,6 +280,10 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
       {/* Anuncios y vacantes de la red */}
       <AnnouncementsManager stores={stores} />
       <JobsManager stores={stores} />
+
+      {/* v4: Cupones digitales y pagos de planes */}
+      <CouponsManager stores={stores} />
+      <PaymentsManager />
 
       {modal.mode !== 'closed' && (
         <StoreFormModal

@@ -32,7 +32,7 @@ export function Footer() {
         <div>
           <p className="font-display text-lg font-extrabold text-white">NEXO <span className="text-gold">TIENDAS</span></p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-papel/80">
-            La super-app del comercio local venezolano: tiendas, servicios, oficios y emprendimientos de todo el país en un solo lugar ligero.
+            La super-app del comercio local hispanohablante: tiendas, servicios, oficios y emprendimientos de toda la región en un solo lugar ligero.
           </p>
         </div>
         <nav aria-label="Red Nexo Tiendas">
@@ -42,6 +42,7 @@ export function Footer() {
             <li><Link href="/ofertas" className="transition hover:text-gold">Ofertas y Premios</Link></li>
             <li><Link href="/trabajos" className="transition hover:text-gold">Trabajos y Vacantes</Link></li>
             <li><Link href="/publicar" className="transition hover:text-gold">Publicar mi tienda</Link></li>
+            <li><Link href="/checkout" className="transition hover:text-gold">Activar plan · USD / cripto</Link></li>
             <li><Link href="/widget" className="transition hover:text-gold">Widget Red Nexo para tu web</Link></li>
             <li><Link href="/favoritos" className="transition hover:text-gold">Mis favoritos</Link></li>
             <li><Link href="/historial" className="transition hover:text-gold">Mi historial</Link></li>
@@ -77,7 +78,7 @@ export function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-[11px] text-papel/60 sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} Nexo Tiendas · Hecho en Venezuela</p>
+          <p>© {new Date().getFullYear()} Nexo Tiendas · Hecho en Venezuela para Hispanoamérica</p>
           <p>Nexo Tiendas no almacena contraseñas ni datos bancarios de sus usuarios.</p>
         </div>
       </div>

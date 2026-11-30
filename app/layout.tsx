@@ -21,14 +21,14 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — La red del comercio local venezolano`,
+    default: `${SITE_NAME} — La red del comercio local hispanohablante`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: [
-    'Nexo Tiendas', 'tiendas Venezuela', 'directorio comercios Venezuela', 'PWA Venezuela',
-    'compras online Venezuela', 'servicios Venezuela', 'oficios Venezuela', 'emprendimientos venezolanos',
+    'Nexo Tiendas', 'tiendas Venezuela', 'tiendas Colombia', 'tiendas México', 'tiendas Argentina', 'tiendas España', 'tiendas Chile', 'tiendas Perú', 'directorio comercios', 'PWA',
+    'compras online Hispanoamérica', 'servicios', 'oficios', 'emprendimientos',
     'mercado', 'reparación', 'encomiendas', 'comercio local',
   ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
