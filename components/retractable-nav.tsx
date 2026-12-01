@@ -1,27 +1,32 @@
 'use client'
-// ── Riel/cajón retráctil de íconos de la app (v6.1) ──────────────
-// SOLO aparece en la app instalada (PWA standalone/fullscreen) y en
-// vistas amplias de escritorio/TV. En navegador móvil queda oculto.
-// · Navegador/wide-desktop: riel fijo; colapsado = tira de 56px,
-//   expandido = panel de 224px desplazando limpiamente el contenido
-//   (vía --nexo-rail en <html>).
-// · Ancho reducido (app en celular/tablet pequeña): el riel expandido
-//   se muestra como CAJÓN (drawer) sobre un overlay suave, SIN tocar
-//   el ancho del contenido detrás. El overlay o el botón X cierran.
-// · Inicia MINIMIZADO. La preferencia del usuario se recuerda en
-//   localStorage. Se adapta a modo Día y Noche (acento dorado #F1C40F).
+// ── Riel/cajón retráctil de íconos (v6.4) ────────────────────────
+// SOLO aparece en Vista App Instalada y en vistas amplias (PC/Laptop/TV).
+// En navegador móvil y tablet queda oculto.
+//
+// VISTA APP INSTALADA (v6.4):
+//  · Inicia MINIMIZADA; el botón Home superior es el ÚNICO toggle
+//    (1 toque despliega las opciones, 1 toque las oculta).
+//  · Sin logotipo en la barra lateral: el logo vive únicamente en la
+//    barra superior de la app.
+//  · Ancho reducido (<1024px): expandido = CAJÓN sobre overlay suave;
+//    el contenido detrás conserva sus dimensiones.
+//
+// VISTA PC / LAPTOP / TV (intactas desde v6.1):
+//  · Riel inline ≥1024px con logo, ítems y botón contraer/expandir inferior.
+//
+// Día/Noche: superficie clara en modo día, #0A1633 en noche; acento dorado #F1C40F.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import {
-  Home, Heart, Ticket, Tag, Briefcase, BellRing, Megaphone, ShieldCheck, Settings,
-  PanelLeftClose, PanelLeftOpen, X,
+  Home, Heart, Ticket, Tag, Briefcase, BellRing, Megaphone, ShieldCheck, Settings, X,
+  PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react'
 import { useDeviceExperience } from '@/components/use-device-experience'
 
-const ITEMS = [
-  { href: '/', label: 'Inicio / Explorar', Icon: Home, match: (p: string) => p === '/' },
+const HOME_ITEM = { href: '/', label: 'Inicio / Explorar', Icon: Home, match: (p: string) => p === '/' } as const
+const APP_ITEMS = [
   { href: '/favoritos', label: 'Favoritos y Seguidos', Icon: Heart, match: (p: string) => p.startsWith('/favoritos') },
   { href: '/?cupones=1#explorar', label: 'Cupones', Icon: Ticket, match: () => false },
   { href: '/ofertas', label: 'Ofertas y Premios', Icon: Tag, match: (p: string) => p.startsWith('/ofertas') },
@@ -31,6 +36,7 @@ const ITEMS = [
   { href: '/seguridad', label: 'Seguridad y Términos', Icon: ShieldCheck, match: (p: string) => p.startsWith('/seguridad') || p.startsWith('/terminos') },
   { href: '/cuenta', label: 'Configuración / Cuenta', Icon: Settings, match: (p: string) => p.startsWith('/cuenta') },
 ] as const
+const WIDE_ITEMS = [HOME_ITEM, ...APP_ITEMS] as const
 
 const STORAGE_KEY = 'nexo:rail-expanded'
 const WIDE_QUERY = '(min-width: 1024px)'
@@ -55,14 +61,15 @@ function useWideViewport(): boolean {
 export function RetractableNav() {
   const exp = useDeviceExperience()
   const pathname = usePathname()
-  // mounted: evita que SSR/hidratación pinten el riel en móvil web (bug v6)
   const [mounted, setMounted] = useState(false)
-  // Inicia MINIMIZADO por defecto (requisito v6.1)
+  // Inicia MINIMIZADA por defecto
   const [expanded, setExpanded] = useState(false)
   const wide = useWideViewport()
 
-  // NUNCA en navegador móvil ni en tablet estrecha: solo app instalada o vistas amplias
+  // NUNCA en navegador móvil ni en tablet: solo app instalada o vistas amplias
   const visible = exp === 'app_installed' || exp === 'web_desktop' || exp === 'web_tv'
+  const appMode = exp === 'app_installed'
+  const ITEMS = appMode ? APP_ITEMS : WIDE_ITEMS
 
   useEffect(() => {
     try { setExpanded(window.localStorage.getItem(STORAGE_KEY) === '1') } catch { setExpanded(false) }
@@ -95,9 +102,9 @@ export function RetractableNav() {
 
   if (!mounted || !visible) return null
 
-  // ── Ítems compartidos ──────────────────────────────────────────
+  // ── Ítems (ids para aria-controls) ─────────────────────────────
   const itemList = (withLabels: boolean, onNavigate?: () => void) => (
-    <ul className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-1.5">
+    <ul id="nexo-app-rail-items" className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-1.5">
       {ITEMS.map(({ href, label, Icon, match }) => {
         const active = match(pathname)
         return (
@@ -132,6 +139,38 @@ export function RetractableNav() {
     </ul>
   )
 
+  // ── SOLO Vista App Instalada: botón Home = ÚNICO toggle ────────
+  const homeToggle = (withLabel: boolean) => (
+    <div className="shrink-0 border-b border-noche/10 p-1.5 dark:border-white/10">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={expanded}
+        aria-controls="nexo-app-rail-items"
+        aria-label={expanded ? 'Ocultar las opciones del menú' : 'Mostrar las opciones del menú'}
+        title={expanded ? 'Ocultar opciones' : 'Mostrar opciones'}
+        className={`group relative flex h-12 w-full items-center gap-3 rounded-xl px-2 outline-none transition focus-visible:ring-2 focus-visible:ring-gold ${
+          expanded
+            ? 'bg-gold text-noche'
+            : 'text-noche/80 hover:bg-noche/5 hover:text-noche dark:text-papel/80 dark:hover:bg-white/5 dark:hover:text-gold'
+        } ${withLabel ? '' : 'justify-center'}`}
+      >
+        <Home size={22} strokeWidth={2.2} aria-hidden className="shrink-0" />
+        {withLabel && <span className="truncate text-[12px] font-extrabold">Menú</span>}
+        {!withLabel && (
+          <span
+            role="tooltip"
+            aria-hidden
+            className="pointer-events-none absolute left-full top-1/2 z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-lg border border-noche/10 bg-noche px-2.5 py-1.5 text-[11px] font-bold text-papel opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 dark:border-white/10"
+          >
+            Mostrar / ocultar opciones
+          </span>
+        )}
+      </button>
+    </div>
+  )
+
+  // ── SOLO PC/Laptop/TV (v6.1, sin cambios): marca + toggle inferior ──
   const brand = (withLabel: boolean) => (
     <div className="flex h-16 shrink-0 items-center gap-2 border-b border-noche/10 px-2.5 dark:border-white/10 sm:h-[4.5rem]">
       <Link href="/" aria-label="Nexo Tiendas — inicio" className="flex min-w-0 items-center gap-2 rounded-xl p-1 transition hover:bg-noche/5 dark:hover:bg-white/5">
@@ -144,14 +183,13 @@ export function RetractableNav() {
       </Link>
     </div>
   )
-
   const toggleButton = (withLabel: boolean) => (
     <div className="shrink-0 border-t border-noche/10 p-1.5 dark:border-white/10">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={expanded}
-        aria-controls="nexo-app-rail"
+        aria-controls="nexo-app-rail-items"
         aria-label={expanded ? 'Minimizar el menú de la app' : 'Expandir el menú de la app'}
         title={expanded ? 'Minimizar' : 'Expandir'}
         className={`flex h-11 w-full items-center gap-3 rounded-xl px-2 text-noche/70 outline-none transition hover:bg-noche/5 hover:text-naranja focus-visible:ring-2 focus-visible:ring-gold dark:text-papel/70 dark:hover:bg-white/5 dark:hover:text-gold ${withLabel ? '' : 'justify-center'}`}
@@ -164,8 +202,8 @@ export function RetractableNav() {
     </div>
   )
 
-  // ════════ MODO CAJÓN (ancho reducido: app en celular/tablet chica) ════════
-  if (!wide) {
+  // ════════ VISTA APP INSTALADA · MODO CAJÓN (ancho reducido) ════════
+  if (appMode && !wide) {
     return (
       <>
         {/* Tira minimizada fija (solo íconos). Inicia minimizada. */}
@@ -174,9 +212,8 @@ export function RetractableNav() {
           aria-label="Navegación de la app"
           className="fixed inset-y-0 left-0 z-40 flex w-14 flex-col border-r border-noche/10 bg-papel text-noche dark:border-white/10 dark:bg-noche dark:text-papel"
         >
-          {brand(false)}
+          {homeToggle(false)}
           {itemList(false, () => setOpen(false))}
-          {toggleButton(false)}
         </nav>
 
         {/* Cajón sobre overlay suave — el contenido detrás NO se comprime */}
@@ -199,7 +236,7 @@ export function RetractableNav() {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-expanded={expanded}
-                  aria-controls="nexo-app-rail"
+                  aria-controls="nexo-app-rail-items"
                   aria-label="Cerrar el menú"
                   title="Contraer menú"
                   className="rounded-xl border border-noche/15 p-2.5 text-noche/80 outline-none transition hover:border-gold hover:text-naranja focus-visible:ring-2 focus-visible:ring-gold dark:border-white/15 dark:text-papel/80 dark:hover:text-gold"
@@ -207,9 +244,8 @@ export function RetractableNav() {
                   <X size={18} aria-hidden />
                 </button>
               </div>
-              {brand(true)}
+              {homeToggle(true)}
               {itemList(true, () => setOpen(false))}
-              {toggleButton(true)}
             </div>
           </>
         )}
@@ -217,17 +253,17 @@ export function RetractableNav() {
     )
   }
 
-  // ════════ MODO RIEL (escritorio/TV ≥1024px): inline, contenido desplazado ════════
+  // ════════ RIEL INLINE (≥1024px): app (Home toggle, sin logo) o PC/Laptop/TV (v6.1) ════════
   return (
     <nav
       id="nexo-app-rail"
-      aria-label="Navegación de la app"
+      aria-label={appMode ? 'Navegación de la app' : 'Navegación principal de la red'}
       style={{ width: expanded ? 224 : 56 }}
       className="fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden border-r border-noche/10 bg-papel text-noche transition-[width] duration-300 dark:border-white/10 dark:bg-noche dark:text-papel"
     >
-      {brand(expanded)}
+      {appMode ? homeToggle(expanded) : brand(expanded)}
       {itemList(expanded)}
-      {toggleButton(expanded)}
+      {!appMode && toggleButton(expanded)}
     </nav>
   )
 }

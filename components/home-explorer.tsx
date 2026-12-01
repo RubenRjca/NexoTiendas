@@ -142,17 +142,30 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
   const regions = regionsOf(country)
   const cities = state === 'all' ? [] : citiesOf(country, state)
 
-  const startNearMe = useCallback(() => {
+  const startNearMe = useCallback(async () => {
     if (near === 'on') {
       setNear('off'); setUserCoords(null); setRadiusKm('all'); setGeoNotice(null); return
     }
     if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
       setNear('unavailable')
-      setGeoNotice('Tu dispositivo/navegador no permite geolocalización. Puedes elegir tu ciudad arriba.')
+      setGeoNotice('Tu dispositivo o navegador no permite geolocalización. Elige tu ciudad o zona abajo.')
       return
     }
     setNear('loading')
     setGeoNotice(null)
+    // Estado del permiso ANTES de pedirlo (si el navegador lo expone)
+    let perm: 'granted' | 'denied' | 'prompt' = 'prompt'
+    try {
+      const status = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+      if (status?.state === 'granted') perm = 'granted'
+      else if (status?.state === 'denied') perm = 'denied'
+    } catch { /* navegadores sin Permissions API: asumir 'prompt' (el navegador decide) */ }
+    if (perm === 'denied') {
+      setNear('denied')
+      setGeoNotice('Permiso de ubicación denegado. Actívalo en el candado de la barra de direcciones → Permisos → Ubicación → Permitir (o en Ajustes del sistema) y vuelve a tocar «Cerca de mí». También puedes elegir tu ciudad/zona abajo.')
+      return
+    }
+    // 'granted' → sin popup; 'prompt' → el navegador pide el permiso al instante
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude })
@@ -160,10 +173,13 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
         setGeoNotice('Ordenado por cercanía a tu ubicación actual.')
       },
       (err) => {
-        setNear(err.code === 1 ? 'denied' : 'unavailable')
-        setGeoNotice(err.code === 1
-          ? 'Permiso de ubicación denegado. Actívalo en tu navegador o elige tu ciudad arriba.'
-          : 'No pudimos obtener tu ubicación. Elige tu ciudad arriba.')
+        if (err.code === 1) {
+          setNear('denied')
+          setGeoNotice('Permiso denegado. Actívalo en el candado de la barra de direcciones → Ubicación → Permitir y vuelve a tocar «Cerca de mí», o elige tu ciudad/zona abajo.')
+        } else {
+          setNear('unavailable')
+          setGeoNotice('No pudimos obtener tu ubicación. Elige tu ciudad o zona abajo.')
+        }
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5 * 60_000 },
     )
@@ -217,7 +233,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
     <section id="explorar" aria-labelledby="explorar-title" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="explorar-title" className="section-title">Explora la red</h2>
+          <h2 id="explorar-title" className="section-title">{appMode ? 'Explorar Tiendas' : 'Explora la red'}</h2>
           <p className="mt-1 text-sm text-noche/65 dark:text-papel/70" aria-live="polite">
             {results.length} {results.length === 1 ? 'resultado' : 'resultados'} · {featuredCount} recomendados
           </p>
@@ -228,6 +244,54 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
           </button>
         )}
       </div>
+
+      {/* Cerca de mí inteligente (Vista App Instalada): debajo del encabezado */}
+      {appMode && (
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => void startNearMe()}
+            aria-pressed={near === 'on'}
+            aria-busy={near === 'loading'}
+            className={`flex w-full items-center justify-center gap-3 rounded-2xl border-2 px-4 py-4 font-display text-base font-extrabold tracking-tight transition sm:text-lg ${
+              near === 'on'
+                ? 'border-sky-500 bg-sky-500/15 text-sky-700 ring-2 ring-sky-500 dark:text-sky-300'
+                : near === 'denied' || near === 'unavailable'
+                  ? 'border-amber-500/50 bg-amber-500/10 text-amber-800 hover:border-amber-500 dark:text-amber-300'
+                  : 'border-sky-500/40 bg-sky-500/5 text-sky-700 hover:border-sky-500 hover:bg-sky-500/10 dark:text-sky-300'
+            }`}
+          >
+            {near === 'loading'
+              ? <Loader2 size={22} aria-hidden className="animate-spin" />
+              : <Navigation size={22} aria-hidden className={near === 'on' ? 'fill-sky-500/30' : ''} />}
+            {near === 'on'
+              ? 'Cerca de mí · activado'
+              : near === 'denied'
+                ? 'Cerca de mí · permiso denegado'
+                : 'Cerca de mí'}
+            {near === 'on' && <span className="text-xs font-bold normal-case opacity-75">(tocar para desactivar)</span>}
+          </button>
+          {near === 'on' && (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Radio de distancia">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Radio:</span>
+              {RADII.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRadiusKm(r.id)}
+                  aria-pressed={radiusKm === r.id}
+                  className={`rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${
+                    radiusKm === r.id ? 'border-sky-500 bg-sky-500/15 text-sky-700 dark:text-sky-300' : 'border-noche/15 text-noche/60 hover:border-sky-500 dark:border-white/15 dark:text-papel/60'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {geoNotice && <p role="status" className="mt-2 text-[11px] font-semibold text-sky-700 dark:text-sky-300">{geoNotice}</p>}
+        </div>
+      )}
 
       {/* Buscador principal */}
       <div className="relative mt-4">
@@ -256,7 +320,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
       <p id="buscador-ayuda" className="mt-1.5 text-[11px] text-noche/50 dark:text-papel/50">Búsqueda instantánea por nombre, producto, servicio, categoría, ciudad o zona.</p>
 
       {/* Geolocalización: País → Región → Ciudad + Cerca de mí */}
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
+      <div className={appMode ? 'mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3' : 'mt-3 grid grid-cols-1 gap-2 sm:grid-cols-4'}>
         <div className="relative">
           <label htmlFor="filtro-pais" className="sr-only">País</label>
           <Globe2 size={16} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-noche/40 dark:text-papel/45" />
@@ -287,20 +351,22 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
           </select>
           <ChevronDown size={16} aria-hidden className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-noche/40 dark:text-papel/45" />
         </div>
-        <button
-          type="button"
-          onClick={startNearMe}
-          aria-pressed={near === 'on'}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide transition ${
-            near === 'on'
-              ? 'border-sky-500 bg-sky-500/15 text-sky-700 ring-2 ring-sky-500 dark:text-sky-300'
-              : 'border-noche/15 text-noche/70 hover:border-sky-500 hover:text-sky-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-sky-300'
-          }`}
-        >
-          {near === 'loading' ? <Loader2 size={14} aria-hidden className="animate-spin" /> : <Navigation size={14} aria-hidden />}
-          Cerca de mí
-        </button>
-        {near === 'on' && (
+        {!appMode && (
+          <button
+            type="button"
+            onClick={() => void startNearMe()}
+            aria-pressed={near === 'on'}
+            className={`inline-flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide transition ${
+              near === 'on'
+                ? 'border-sky-500 bg-sky-500/15 text-sky-700 ring-2 ring-sky-500 dark:text-sky-300'
+                : 'border-noche/15 text-noche/70 hover:border-sky-500 hover:text-sky-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-sky-300'
+            }`}
+          >
+            {near === 'loading' ? <Loader2 size={14} aria-hidden className="animate-spin" /> : <Navigation size={14} aria-hidden />}
+            Cerca de mí
+          </button>
+        )}
+        {!appMode && near === 'on' && (
           <div className="flex flex-wrap items-center gap-1.5 sm:col-span-4" role="group" aria-label="Radio de distancia">
             <span className="text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Radio:</span>
             {RADII.map((r) => (
@@ -318,7 +384,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
             ))}
           </div>
         )}
-        {geoNotice && <p role="status" className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 sm:col-span-4">{geoNotice}</p>}
+        {!appMode && geoNotice && <p role="status" className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 sm:col-span-4">{geoNotice}</p>}
       </div>
 
       {/* Categorías en mosaicos ícono */}
@@ -358,6 +424,8 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
         })}
       </div>
 
+      {!appMode && (
+      <>
       {/* Zona + toggles rápidos */}
       <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="relative">
@@ -409,7 +477,11 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
           <Clock size={15} aria-hidden /> Abierto ahora
         </button>
       </div>
+      </>
+      )}
 
+      {!appMode && (
+      <>
       {/* Modalidad de atención (combinable con el resto) */}
       <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por modalidad de atención">
         <span className="text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Modalidad:</span>
@@ -433,6 +505,88 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
           )
         })}
       </div>
+      </>
+      )}
+
+      {appMode && (
+        <div className="scrollbar-none -mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filtros rápidos y modalidad de atención">
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50">Filtros</span>
+          {/* Zona */}
+          <div className="relative w-36 shrink-0">
+            <label htmlFor="filtro-zona-app" className="sr-only">Zona o sector</label>
+            <input
+              id="filtro-zona-app"
+              list="zonas-sugeridas-app"
+              value={zone === 'all' ? '' : zone}
+              onChange={(e) => { setZone(e.target.value.trim() === '' ? 'all' : e.target.value); touch() }}
+              placeholder="Zona…"
+              className="input-base !h-10 !rounded-full !px-4 !py-2 !text-xs"
+            />
+            <datalist id="zonas-sugeridas-app">{COMMON_ZONES.map((z) => <option key={z} value={z} />)}</datalist>
+          </div>
+          {/* Solo verificadas */}
+          <button
+            type="button"
+            onClick={() => { setVerifiedOnly((v) => !v); touch() }}
+            aria-pressed={verifiedOnly}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-bold transition ${
+              verifiedOnly
+                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-300'
+                : 'border-noche/15 text-noche/70 dark:border-white/15 dark:text-papel/70'
+            }`}
+          >
+            <ShieldCheck size={13} aria-hidden /> Verificadas
+          </button>
+          {/* Con cupones */}
+          <button
+            type="button"
+            onClick={() => { setCouponOnly((v) => !v); touch(); goListTop() }}
+            aria-pressed={couponOnly}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-bold transition ${
+              couponOnly
+                ? 'border-gold bg-gold/15 text-amber-700 ring-2 ring-gold dark:text-gold'
+                : 'border-noche/15 text-noche/70 dark:border-white/15 dark:text-papel/70'
+            }`}
+          >
+            <Ticket size={13} aria-hidden /> Cupones
+            {coupons.length > 0 && <span className="rounded-full bg-gold/25 px-1.5 text-[10px] font-extrabold">{coupons.length}</span>}
+          </button>
+          {/* Abierto ahora */}
+          <button
+            type="button"
+            onClick={() => { setOpenNowOnly((v) => !v); touch(); goListTop() }}
+            aria-pressed={openNowOnly}
+            className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-bold transition ${
+              openNowOnly
+                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 ring-2 ring-emerald-500 dark:text-emerald-300'
+                : 'border-noche/15 text-noche/70 dark:border-white/15 dark:text-papel/70'
+            }`}
+          >
+            <Clock size={13} aria-hidden /> Abierto ahora
+          </button>
+          <span className="h-5 w-px shrink-0 bg-noche/15 dark:bg-white/15" aria-hidden />
+          {/* Modalidad (combinable) */}
+          {ALL_SERVICE_MODES.map((m) => {
+            const Icon = m === 'physical' ? StoreIcon : m === 'delivery' ? Bike : Globe
+            const active = serviceMode === m
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => { setServiceMode(active ? 'all' : m); touch(); goListTop() }}
+                aria-pressed={active}
+                className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-bold transition ${
+                  active
+                    ? 'border-violet-500 bg-violet-500/15 text-violet-700 ring-2 ring-violet-500 dark:text-violet-300'
+                    : 'border-noche/15 text-noche/70 dark:border-white/15 dark:text-papel/70'
+                }`}
+              >
+                <Icon size={13} aria-hidden /> {SERVICE_MODE_LABEL[m]}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* Ordenar + buscador A–Z */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
