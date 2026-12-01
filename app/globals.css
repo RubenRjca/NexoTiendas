@@ -180,3 +180,6 @@ html[data-experience='web_mobile'] .site-header {
   html[data-experience='web_mobile'] article img,
   html[data-experience='app_installed'] article img { max-width: 100%; height: auto; }
 }
+
+/* v6.6 — Logotipo oficial: alturas mayores en TV (lectura a distancia) */
+html[data-experience='web_tv'] .brand-lockup { height: 5.25rem; }

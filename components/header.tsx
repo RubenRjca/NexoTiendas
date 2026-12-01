@@ -49,7 +49,9 @@ const MENU_GROUPS: { title: string; items: { href: string; label: string; Icon: 
 export function Header() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const [standalone, setStandalone] = useState(true)
+  // Estado inicial false (como el footer): el ícono de descarga aparece
+  // en SSR y se oculta solo si la app está instalada (Vista App Instalada).
+  const [standalone, setStandalone] = useState(false)
 
   useEffect(() => {
     setStandalone(
@@ -79,7 +81,9 @@ export function Header() {
     }
   }, [open])
 
-  const triggerInstall = () => { setOpen(false); window.dispatchEvent(new Event('nexo:install')) }
+  // Descarga directa: dispara el prompt nativo sin modales ni descripción.
+  // La guía completa vive en el botón de instalación del footer.
+  const triggerInstallQuick = () => { setOpen(false); window.dispatchEvent(new Event('nexo:install-quick')) }
 
   return (
     <header className="site-header sticky top-0 z-40 border-b border-noche/10 bg-papel/85 backdrop-blur-xl dark:border-white/10 dark:bg-noche/85">
@@ -87,35 +91,34 @@ export function Header() {
         Saltar al contenido
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-1.5 px-3 min-[400px]:gap-2 min-[400px]:px-4 sm:h-[4.5rem] sm:px-6">
-        {/* Marca */}
-        <Link href="/" aria-label="Nexo Tiendas — inicio" className="flex min-w-0 shrink items-center gap-2 py-1 sm:gap-3">
+        {/* Marca: logotipo oficial completo (isotipo + NexoTiendas) en todas las vistas */}
+        <Link href="/" aria-label="Nexo Tiendas — inicio" className="flex min-w-0 shrink items-center gap-2 py-1">
           <Image
-            src="/brand/isotipo.png"
-            alt="Isotipo de Nexo Tiendas: cubo modular con fachada de tienda"
-            width={44}
-            height={44}
+            src="/brand/logo-lockup.png"
+            alt="Nexo Tiendas — logotipo oficial"
+            width={1202}
+            height={646}
             priority
-            className="h-9 w-9 shrink-0 rounded-xl sm:h-11 sm:w-11"
+            sizes="(min-width: 640px) 126px, 100px"
+            className="brand-lockup h-11 w-auto sm:h-14"
           />
-          <span className="hidden min-w-0 font-display leading-none min-[380px]:block">
-            <span className="block truncate bg-gradient-to-r from-violet-400 via-fuchsia-400 to-gold bg-clip-text text-base font-extrabold tracking-tight text-transparent min-[400px]:text-lg sm:text-xl">NEXO</span>
-            <span className="block text-[9px] font-bold tracking-[0.3em] text-naranja dark:text-gold min-[400px]:text-[11px] sm:text-xs">TIENDAS</span>
-          </span>
         </Link>
 
         {/* Acciones */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle />
+          <NotificationsBell />
           {!standalone && (
             <button
               type="button"
-              onClick={triggerInstall}
-              className="hidden h-11 items-center gap-2 rounded-xl bg-naranja px-3 font-display text-xs font-bold text-white transition hover:brightness-110 active:scale-[0.98] md:inline-flex"
+              onClick={triggerInstallQuick}
+              aria-label="Descargar / instalar Nexo Tiendas"
+              title="Descargar / instalar Nexo Tiendas"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja active:scale-[0.96] dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11"
             >
-              <Download size={16} aria-hidden /> Instalar app
+              <Download size={20} aria-hidden />
             </button>
           )}
-          <NotificationsBell />
           <Link
             href="/admin"
             aria-label="Panel de administración"
@@ -172,13 +175,6 @@ export function Header() {
                 </ul>
               </div>
             ))}
-            <div className="sm:col-span-2">
-              {!standalone && (
-                <button type="button" onClick={triggerInstall} className="btn-gold w-full">
-                  <Download size={18} aria-hidden /> Instalar app
-                </button>
-              )}
-            </div>
           </nav>
         </div>
       )}

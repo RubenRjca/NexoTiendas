@@ -43,8 +43,10 @@ export function Footer() {
 
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
-          <p className="font-display text-lg font-extrabold text-white">NEXO <span className="text-gold">TIENDAS</span></p>
-          <p className="mt-2 max-w-xs text-sm leading-relaxed text-papel/80">
+          <Link href="/" aria-label="Nexo Tiendas — inicio" className="inline-flex items-center">
+            <Image src="/brand/logo-lockup.png" alt="Nexo Tiendas — logotipo oficial" width={1202} height={646} sizes="220px" className="brand-lockup h-14 w-auto sm:h-16" />
+          </Link>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-papel/80">
             La super-app del comercio local hispanohablante: tiendas, servicios, oficios y emprendimientos de toda la región en un solo lugar ligero.
           </p>
         </div>

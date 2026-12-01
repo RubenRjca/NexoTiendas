@@ -134,13 +134,10 @@ export function StandaloneHome() {
       {/* Barra superior de la app */}
       <div className="sticky top-0 z-10 border-b border-white/10 bg-noche/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/isotipo.png" alt="" width={36} height={36} className="h-9 w-9 rounded-lg" />
-            <div>
-              <p className="font-display text-sm font-extrabold leading-none text-white">NEXO TIENDAS</p>
-              <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.25em] text-gold">Modo app</p>
-            </div>
+            <img src="/brand/logo-lockup.png" alt="Nexo Tiendas — logotipo oficial" width={1202} height={646} className="brand-lockup h-9 w-auto shrink-0" />
+            <p className="hidden text-[9px] font-bold uppercase leading-tight tracking-[0.25em] text-gold min-[380px]:block">Modo app</p>
           </div>
           <button type="button" onClick={continueAsGuest} className="flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-2 text-[10px] font-bold text-papel/75 transition hover:text-white" title="Ver el sitio web completo">
             <Globe size={13} aria-hidden /> Sitio web

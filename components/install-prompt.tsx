@@ -3,12 +3,13 @@
 // - beforeinstallprompt se captura en <head> (INSTALL_CAPTURE_SCRIPT)
 //   antes de React y persiste en window → nunca se pierde entre
 //   renders ni cambios de ruta.
-// - Botón "Instalar" (cabecera / menú ☰ / footer): ejecuta requestInstall()
-//   → prompt nativo inmediato si hay evento; si aún no llegó, espera
-//   una ventana corta (750 ms) y lo dispara al llegar.
-// - El modal con pasos manuales SOLO aparece si la instalación automática
-//   no es posible (iOS, incógnito, Firefox, prompt bloqueado/consumido)
-//   o si prompt() falla — y entonces lo indica explícitamente.
+// - Botón del footer y banner: ejecuta requestInstall() → prompt nativo
+//   inmediato; el modal con pasos detallados SOLO aparece si la instalación
+//   automática no es posible (iOS, incógnito, Firefox, prompt consumido).
+//   El FOOTER es el dueño de la guía/descripción completa.
+// - Ícono de descarga de la barra superior ☰ (evento nexo:install-quick):
+//   dispara el prompt nativo DIRECTAMENTE; jamás abre la guía. Si el prompt
+//   no es posible, muestra un aviso breve (toast) remitiendo al botón del footer.
 // - El banner automático respeta instalación previa y posponer 7 días.
 import { useCallback, useEffect, useState } from 'react'
 import Image from 'next/image'
@@ -46,6 +47,7 @@ export function InstallPrompt() {
   const [installed, setInstalled] = useState(false)
   const [iosHint, setIosHint] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [quickToast, setQuickToast] = useState(false) // aviso breve del ícono superior
 
   const platform = detectPlatform()
 
@@ -74,6 +76,28 @@ export function InstallPrompt() {
     setAutoFailed(true)
     setGuideOpen(true)
     setHasDeferred(false)
+  }, [])
+
+  // Descarga directa desde la barra superior: SIEMPRE prompt nativo o toast breve.
+  // Nunca abre la guía de pasos (esa vive en el botón del footer).
+  const installQuick = useCallback(async () => {
+    const result = await requestInstall(MANUAL_WAIT_MS)
+    if (result === 'accepted') {
+      window.localStorage.setItem(INSTALLED_KEY, '1')
+      setInstalled(true)
+      setVisible(false)
+      setGuideOpen(false)
+      return
+    }
+    if (result === 'dismissed') {
+      setVisible(false)
+      setHasDeferred(false)
+      return
+    }
+    // 'unavailable' | 'error' → toast breve, sin descripción ni modal
+    setHasDeferred(false)
+    setQuickToast(true)
+    window.setTimeout(() => setQuickToast(false), 5000)
   }, [])
 
   useEffect(() => {
@@ -105,10 +129,13 @@ export function InstallPrompt() {
       setHasDeferred(false)
     }
     const onManualPrompt = () => { void install() }
+    // Vía rápida (ícono de la barra superior): descarga directa, sin modales
+    const onQuickPrompt = () => { void installQuick() }
 
     window.addEventListener('nexo:bip-captured', onCapture)
     window.addEventListener('appinstalled', onInstalled)
     window.addEventListener('nexo:install', onManualPrompt)
+    window.addEventListener('nexo:install-quick', onQuickPrompt)
 
     // iOS nunca emite beforeinstallprompt: ofrecer instrucciones
     const t = window.setTimeout(() => {
@@ -123,9 +150,10 @@ export function InstallPrompt() {
       window.removeEventListener('nexo:bip-captured', onCapture)
       window.removeEventListener('appinstalled', onInstalled)
       window.removeEventListener('nexo:install', onManualPrompt)
+      window.removeEventListener('nexo:install-quick', onQuickPrompt)
       window.clearTimeout(t)
     }
-  }, [install, syncDeferred])
+  }, [install, installQuick, syncDeferred])
 
   // Escape cierra la guía
   useEffect(() => {
@@ -303,6 +331,13 @@ export function InstallPrompt() {
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Toast breve del ícono de descarga de la barra superior (jamás abre la guía) */}
+      {quickToast && (
+        <div role="status" aria-live="polite" className="fixed bottom-24 left-1/2 z-[70] w-[min(92vw,24rem)] -translate-x-1/2 rounded-2xl border border-gold/40 bg-noche px-4 py-3 text-center text-[12px] font-semibold leading-snug text-papel shadow-glow md:bottom-8">
+          No pudimos abrir la descarga directa en este navegador. Usa el botón <b className="text-gold">“Instalar gratis”</b> al final de la página.
         </div>
       )}
     </>
