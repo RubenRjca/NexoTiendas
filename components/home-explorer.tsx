@@ -233,7 +233,7 @@ export function HomeExplorer({ stores }: { stores: Store[] }) {
     <section id="explorar" aria-labelledby="explorar-title" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="explorar-title" className="section-title">{appMode ? 'Explorar Tiendas' : 'Explora la red'}</h2>
+          <h2 id="explorar-title" className="section-title">Explorar Tiendas</h2>
           <p className="mt-1 text-sm text-noche/65 dark:text-papel/70" aria-live="polite">
             {results.length} {results.length === 1 ? 'resultado' : 'resultados'} · {featuredCount} recomendados
           </p>

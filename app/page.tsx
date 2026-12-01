@@ -123,12 +123,11 @@ export default function HomePage() {
 
       {/* ══════════ CONTENIDO ══════════ */}
       <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6">
-        {/* Solo visible en la app instalada: categorías con carrusel horizontal */}
-        <CategoryRails stores={SEED_STORES} />
+        {/* Explorar Tiendas primero: bloque principal del Inicio */}
+        <HomeExplorer stores={SEED_STORES} />
+        {/* Solo visible en la app instalada: Categorías de tienda en carrusel horizontal */}
+        <div className="mt-12"><CategoryRails stores={SEED_STORES} /></div>
         <div className="mt-2 empty:hidden"><FeaturedCarousel stores={featured} /></div>
-        <div className="mt-12">
-          <HomeExplorer stores={SEED_STORES} />
-        </div>
       </div>
 
       {/* ══════════ CTA PARA COMERCIOS ══════════ */}

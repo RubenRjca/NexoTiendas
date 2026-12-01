@@ -12,7 +12,6 @@ import './globals.css'
 import { ThemeProvider, THEME_BOOTSTRAP_SCRIPT } from '@/components/theme-provider'
 import { EXPERIENCE_BOOTSTRAP_SCRIPT } from '@/components/use-device-experience'
 import { INSTALL_CAPTURE_SCRIPT } from '@/lib/install-prompt'
-import { RetractableNav } from '@/components/retractable-nav'
 import { FavoritesProvider } from '@/components/favorites-context'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { Header } from '@/components/header'
@@ -99,12 +98,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <FavoritesProvider>
             <ServiceWorkerRegister />
-            <RetractableNav />
-            <div className="nexo-rail-shift">
-              <Header />
-              <main id="contenido" className="relative">{children}</main>
-              <Footer />
-            </div>
+            <Header />
+            <main id="contenido" className="relative">{children}</main>
+            <Footer />
             <BottomNav />
             <InstallPrompt />
           </FavoritesProvider>

@@ -9,6 +9,8 @@ import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { syncFavorites } from '@/features/account/cloud-favorites'
 import { PushEnable } from '@/components/push-enable'
 import { useFavorites } from '@/components/favorites-context'
+import { PhoneVerification } from '@/components/phone-verification'
+import { GoogleButton } from '@/components/google-button'
 import { sanitizeText } from '@/lib/validation'
 
 export default function CuentaPage() {
@@ -17,6 +19,7 @@ export default function CuentaPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [nombre, setNombre] = useState('')
+  const [phone, setPhone] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
@@ -63,7 +66,7 @@ export default function CuentaPage() {
         const { error } = await sb.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { nombre: sanitizeText(nombre, 80) } },
+          options: { data: { nombre: sanitizeText(nombre, 80), phone: sanitizeText(phone, 30) } },
         })
         if (error) throw error
         setStatus('success'); setMessage('Cuenta creada. Revisa tu correo para confirmar el registro (si tu proyecto lo requiere).')
@@ -163,12 +166,22 @@ export default function CuentaPage() {
                 ))}
               </div>
 
-              <form onSubmit={submit} noValidate className="mt-5 space-y-4" aria-label={tab === 'login' ? 'Formulario de inicio de sesión' : 'Formulario de registro'}>
+              <GoogleButton redirectTo="/cuenta" className="mt-4" />
+              <div className="my-4 flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-noche/10 dark:bg-white/10" />
+                <span className="font-display text-[9px] font-extrabold uppercase tracking-[0.2em] text-noche/45 dark:text-papel/45">o con tu correo</span>
+                <span className="h-px flex-1 bg-noche/10 dark:bg-white/10" />
+              </div>
+
+              <form onSubmit={submit} noValidate className="space-y-4" aria-label={tab === 'login' ? 'Formulario de inicio de sesión' : 'Formulario de registro'}>
                 {tab === 'register' && (
-                  <div>
-                    <label htmlFor="nombre" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Nombre</label>
-                    <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" placeholder="Ej.: Carmen Rodríguez" className="input-base" maxLength={80} disabled={!configured} />
-                  </div>
+                  <>
+                    <div>
+                      <label htmlFor="nombre" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Nombre</label>
+                      <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" placeholder="Ej.: Carmen Rodríguez" className="input-base" maxLength={80} disabled={!configured} />
+                    </div>
+                    <PhoneVerification idPrefix="registro" phone={phone} onPhoneChange={setPhone} />
+                  </>
                 )}
                 <div>
                   <label htmlFor="email" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Correo</label>

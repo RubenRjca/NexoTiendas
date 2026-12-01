@@ -148,7 +148,7 @@ export function CategoryRails({ stores }: { stores: Store[] }) {
     <section ref={sectionRef} id="categorias-app" aria-labelledby="cat-rails-title" className="scroll-mt-24">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 id="cat-rails-title" className="section-title">Categorías de la red</h2>
+          <h2 id="cat-rails-title" className="section-title">Categorías de tienda</h2>
           <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-noche/55 dark:text-papel/55">
             <MoveHorizontal size={13} aria-hidden /> Desliza hacia los lados · toca una categoría para ver todo
           </p>

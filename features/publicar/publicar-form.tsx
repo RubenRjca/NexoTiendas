@@ -3,6 +3,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { CheckCircle2, Loader2, Send, AlertCircle, MessageCircle, Gift } from 'lucide-react'
 import { validateLead, type FieldErrors } from '@/lib/validation'
+import { PhoneVerification } from '@/components/phone-verification'
 import { VE_LOCATIONS, VE_STATES, PLANS, whatsappLink } from '@/lib/constants'
 import type { LeadInput, Plan } from '@/types'
 
@@ -141,9 +142,23 @@ export function PublicarForm() {
           <datalist id="ciudades-sugeridas">{cities.map((c) => <option key={c} value={c} />)}</datalist>
           {err('city')}
         </div>
-        <div>
-          <label htmlFor="phone" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Teléfono / WhatsApp *</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={onChange} onBlur={onBlur} placeholder="0412-5550100" className={inputCls('phone')} aria-invalid={Boolean(fieldError('phone'))} maxLength={30} />
+        <div className="sm:col-span-2">
+          <PhoneVerification
+            idPrefix="publicar"
+            label="Teléfono / WhatsApp *"
+            phone={form.phone}
+            onPhoneChange={(v) => {
+              const next = { ...form, phone: v }
+              setForm(next)
+              setTouched((t) => ({ ...t, phone: true }))
+              const val = validateLead(next)
+              setErrors((prev) => {
+                if (val.errors.phone) return { ...prev, ...val.errors, phone: val.errors.phone }
+                const { phone: _drop, ...rest } = { ...prev, ...val.errors }
+                return rest
+              })
+            }}
+          />
           {err('phone')}
         </div>
         <div>

@@ -109,23 +109,6 @@ html[data-experience='web_tv'] .nexo-results {
 }
 html[data-experience='web_tv'] .card { border-width: 2px; }
 
-/* v6 — Riel retráctil de íconos (app_installed / web_desktop / web_tv) */
-:root { --nexo-rail: 0px; }
-html[data-experience='app_installed'],
-html[data-experience='web_desktop'],
-html[data-experience='web_tv'] { --nexo-rail: 56px; }
-html[data-experience='app_installed'].rail-open,
-html[data-experience='web_desktop'].rail-open,
-html[data-experience='web_tv'].rail-open { --nexo-rail: 224px; }
-
-.nexo-rail-shift {
-  padding-left: var(--nexo-rail);
-  transition: padding-left 0.3s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nexo-rail-shift { transition: none; }
-}
-
 /* v6 — App instalada: catálogo en 2 columnas grandes y legibles */
 html[data-experience='app_installed'] .nexo-results {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -161,4 +144,39 @@ html[data-experience='web_mobile'] .site-header {
 .guide-rise { animation: guide-rise 0.28s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .menu-drop, .guide-rise { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   v6.5 — Pull-to-refresh en la PWA instalada (sin herencia web)
+   ════════════════════════════════════════════════════════════════ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { overscroll-behavior-y: none; }
+}
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+.ptr-spinner { animation: ptr-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ptr-spinner { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   v6.5 — Sin desbordes laterales en pantalla celular (web_mobile y
+   app_installed): nada de badges/estados/botones/textos cortados
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  html[data-experience='web_mobile'] #contenido,
+  html[data-experience='app_installed'] #contenido { overflow-x: clip; }
+  html[data-experience='web_mobile'] .card,
+  html[data-experience='app_installed'] .card { min-width: 0; overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article h3,
+  html[data-experience='app_installed'] article h3 { overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article p,
+  html[data-experience='app_installed'] article p { overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article span,
+  html[data-experience='app_installed'] article span { max-width: 100%; }
+  html[data-experience='web_mobile'] article,
+  html[data-experience='app_installed'] article { max-width: 100%; }
+  html[data-experience='web_mobile'] article img,
+  html[data-experience='app_installed'] article img { max-width: 100%; height: auto; }
 }

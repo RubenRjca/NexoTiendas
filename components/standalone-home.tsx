@@ -4,15 +4,16 @@
 // · Sin sesión: selector de acceso por rol (Usuario / Aliado / Admin).
 // · Con sesión: vista personalizada (seguidas, ofertas recientes, accesos).
 // Nunca se muestra en el navegador; el usuario puede volver a "modo web".
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   ShoppingBag, Store, Shield, Sparkles, User, UserPlus, LogIn, ArrowRight, Tag, Briefcase, Heart,
-  BellRing, LayoutGrid, Loader2, Globe, ChevronRight, Ticket, Share2,
+  BellRing, LayoutGrid, Loader2, Globe, ChevronRight, Ticket, Share2, RefreshCw,
 } from 'lucide-react'
 import { useDeviceExperience } from '@/components/use-device-experience'
 import { StoreMonogram } from '@/components/store-monogram'
 import { ShareAppButton } from '@/components/share-app-button'
+import { GoogleButton } from '@/components/google-button'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { fetchAnnouncements, isRecent } from '@/lib/feed'
 import { SEED_STORES } from '@/features/stores/seed-data'
@@ -29,6 +30,10 @@ export function StandaloneHome() {
   const [following, setFollowing] = useState<{ slug: string; name: string; city: string; logoColor: string; logoUrl?: string | null }[]>([])
   const [ofertas, setOfertas] = useState<StoreAnnouncement[]>([])
   const [loading, setLoading] = useState(true)
+  const [role, setRole] = useState<'usuario' | 'aliado' | 'admin'>('usuario')
+  const [pull, setPull] = useState(0)
+  const [refreshing, setRefreshing] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   const loadSessionData = useCallback(async () => {
     const sb = isSupabaseConfigured ? getSupabaseBrowser() : null
@@ -70,10 +75,62 @@ export function StandaloneHome() {
     setGuest(true)
   }
 
+  // Deslizar hacia abajo al inicio de la pantalla → recarga el contenido (pull-to-refresh)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    let startY = 0
+    let tracking = false
+    let latestPull = 0
+
+    const onStart = (e: TouchEvent) => {
+      if (el.scrollTop > 0) { tracking = false; return }
+      startY = e.touches[0].clientY
+      tracking = true
+    }
+    const onMove = (e: TouchEvent) => {
+      if (!tracking) return
+      const dy = e.touches[0].clientY - startY
+      if (dy > 0 && el.scrollTop <= 0) {
+        e.preventDefault() // evita el efecto rebote del contenedor; mostramos nuestro indicador
+        latestPull = Math.min(Math.round(dy * 0.55), 110)
+        setPull(latestPull)
+      } else {
+        latestPull = 0
+        setPull(0)
+      }
+    }
+    const onEnd = () => {
+      if (!tracking) return
+      tracking = false
+      if (latestPull >= 72) {
+        setRefreshing(true)
+        window.setTimeout(() => window.location.reload(), 420)
+      } else {
+        setPull(0)
+      }
+    }
+
+    el.addEventListener('touchstart', onStart, { passive: true })
+    el.addEventListener('touchmove', onMove, { passive: false })
+    el.addEventListener('touchend', onEnd)
+    el.addEventListener('touchcancel', onEnd)
+    return () => {
+      el.removeEventListener('touchstart', onStart)
+      el.removeEventListener('touchmove', onMove)
+      el.removeEventListener('touchend', onEnd)
+      el.removeEventListener('touchcancel', onEnd)
+    }
+  }, [standalone, checked, guest])
+
   if (!standalone || !checked || guest) return null
 
   return (
-    <div role="main" aria-label="Inicio de Nexo Tiendas en modo app" className="fixed inset-y-0 right-0 z-40 overflow-y-auto bg-noche text-papel" style={{ left: 'var(--nexo-rail)' }}>
+    <div ref={scrollRef} role="main" aria-label="Inicio de Nexo Tiendas en modo app" className="fixed inset-y-0 right-0 z-40 overflow-y-auto bg-noche text-papel" style={{ left: 0, overscrollBehaviorY: 'contain' }}>
+      {/* Indicador de pull-to-refresh */}
+      <div aria-hidden="true" style={{ height: refreshing ? 56 : pull, opacity: refreshing || pull > 24 ? 1 : 0 }} className="pointer-events-none sticky top-0 z-20 flex items-center justify-center bg-noche transition-[height,opacity] duration-150">
+        <RefreshCw size={22} style={{ transform: `rotate(${Math.min(pull * 2.4, 260)}deg)` }} className={refreshing ? 'ptr-spinner text-gold' : 'text-gold'} />
+      </div>
       {/* Barra superior de la app */}
       <div className="sticky top-0 z-10 border-b border-white/10 bg-noche/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
@@ -175,42 +232,70 @@ export function StandaloneHome() {
           <>
             <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold"><ShoppingBag size={11} aria-hidden /> La red del comercio local</p>
             <h1 className="mt-3 font-display text-3xl font-extrabold leading-[1.1] tracking-tight text-white">Tu comercio favorito,<br /><span className="text-gold">siempre a un toque.</span></h1>
-            <p className="mt-2 text-sm text-papel/75">Elige cómo quieres entrar. Puedes explorar todo sin cuenta.</p>
+            <p className="mt-2 text-sm text-papel/75">Inicia sesión con tu rol o continúa explorando. La pantalla de acceso aparece primero; puedes saltarla cuando quieras.</p>
 
-            <div className="mt-6 space-y-3" role="list" aria-label="Acceso rápido por rol">
-              {/* Usuario / Cliente */}
-              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+            <GoogleButton redirectTo="/" className="mt-4" />
+
+            {/* Pestañas de rol */}
+            <div role="tablist" aria-label="Elige tu rol" className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+              {[
+                { id: 'usuario' as const, label: 'Usuario', Icon: ShoppingBag },
+                { id: 'aliado' as const, label: 'Aliado / Tienda', Icon: Store },
+                { id: 'admin' as const, label: 'Administrador', Icon: Shield },
+              ].map(({ id, label, Icon }) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={role === id}
+                  onClick={() => setRole(id)}
+                  className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 font-display text-[10px] font-extrabold uppercase leading-tight tracking-wide transition sm:flex-row sm:gap-2 sm:text-[11px] ${role === id ? 'bg-gold text-noche shadow' : 'text-papel/70 hover:text-white'}`}
+                >
+                  <Icon size={15} aria-hidden className="shrink-0" />
+                  <span className="text-center">{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-3">
+              {/* ── PANEL USUARIO ─────────────────────────── */}
+              {role === 'usuario' && (
+              <div role="tabpanel" aria-label="Acceso de usuario" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
                 <div className="flex items-start gap-3">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gold/15 text-gold"><ShoppingBag size={22} aria-hidden /></span>
                   <div className="min-w-0">
                     <h2 className="font-display text-base font-extrabold text-white">Usuario / Cliente</h2>
                     <p className="mt-0.5 text-[11px] leading-snug text-papel/65">Explora tiendas, sigue negocios, recibe alertas de ofertas y premios, guarda favoritos y encuentra trabajos.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <button type="button" onClick={continueAsGuest} className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 font-display text-[11px] font-extrabold text-noche transition hover:brightness-110">Explorar como invitado <ArrowRight size={13} aria-hidden /></button>
-                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/10"><LogIn size={13} aria-hidden /> Iniciar sesión</Link>
-                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl border border-gold/50 px-4 py-2.5 text-[11px] font-bold text-gold transition hover:bg-gold/10"><UserPlus size={13} aria-hidden /> Crear cuenta</Link>
+                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 font-display text-[11px] font-extrabold text-noche transition hover:brightness-110"><LogIn size={13} aria-hidden /> Iniciar sesión</Link>
+                      <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl border border-gold/50 px-4 py-2.5 text-[11px] font-bold text-gold transition hover:bg-gold/10"><UserPlus size={13} aria-hidden /> Crear cuenta (con celular)</Link>
+                      <button type="button" onClick={continueAsGuest} className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/10">Explorar como invitado <ArrowRight size={13} aria-hidden /></button>
                     </div>
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* Aliado Comercial / Tienda */}
-              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+              {/* ── PANEL ALIADO / TIENDA ─────────────────── */}
+              {role === 'aliado' && (
+              <div role="tabpanel" aria-label="Acceso de aliado comercial" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
                 <div className="flex items-start gap-3">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-naranja/25 text-orange-300"><Store size={22} aria-hidden /></span>
                   <div className="min-w-0">
                     <h2 className="font-display text-base font-extrabold text-white">Aliado Comercial / Tienda</h2>
                     <p className="mt-0.5 text-[11px] leading-snug text-papel/65">Gestiona tu perfil, fotos de productos, promociones y sorteos de premios, y publica vacantes con fecha de cierre.</p>
                     <div className="mt-3 flex flex-wrap gap-2">
+                      <Link href="/publicar" className="inline-flex items-center gap-1.5 rounded-xl bg-orange-400/90 px-4 py-2.5 font-display text-[11px] font-extrabold text-noche transition hover:brightness-110"><UserPlus size={13} aria-hidden /> Registrar mi tienda (con celular)</Link>
                       <Link href="/publicar" className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-white/10">Publicar mi tienda <ArrowRight size={13} aria-hidden /></Link>
                       <Link href="/cuenta" className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-papel/60 transition hover:text-white">Ya soy aliado →</Link>
                     </div>
                   </div>
                 </div>
               </div>
+              )}
 
-              {/* Administrador */}
-              <div role="listitem" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
+              {/* ── PANEL ADMINISTRADOR ────────────────────── */}
+              {role === 'admin' && (
+              <div role="tabpanel" aria-label="Acceso de administrador" className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/8 to-transparent p-4">
                 <div className="flex items-start gap-3">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/20 text-violet-300"><Shield size={22} aria-hidden /></span>
                   <div className="min-w-0">
@@ -222,6 +307,7 @@ export function StandaloneHome() {
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             <div className="mt-5 rounded-2xl border border-gold/25 bg-gold/5 p-4">

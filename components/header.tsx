@@ -3,16 +3,47 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Download, User, Shield, Menu, X } from 'lucide-react'
+import {
+  Download, Shield, Menu, X, Home, Tag, Briefcase, Ticket, Heart, BellRing, Megaphone,
+  Store, LayoutGrid, ShieldCheck, Settings,
+} from 'lucide-react'
 import { NotificationsBell } from '@/components/notifications-bell'
 import { ThemeToggle } from './theme-toggle'
 
-const NAV_LINKS = [
-  { href: '/', label: 'Inicio' },
-  { href: '/ofertas', label: 'Ofertas y Premios' },
-  { href: '/trabajos', label: 'Trabajos' },
-  { href: '/publicar', label: 'Publicar mi tienda' },
-  { href: '/widget', label: 'Widget de la red' },
+// Consolidación v6.5: TODAS las opciones viven en el menú ☰ (ya no hay barra lateral)
+const MENU_GROUPS: { title: string; items: { href: string; label: string; Icon: typeof Home }[] }[] = [
+  {
+    title: 'Explorar',
+    items: [
+      { href: '/', label: 'Inicio / Explorar', Icon: Home },
+      { href: '/ofertas', label: 'Ofertas y Premios', Icon: Tag },
+      { href: '/trabajos', label: 'Trabajos', Icon: Briefcase },
+      { href: '/?cupones=1#explorar', label: 'Cupones', Icon: Ticket },
+    ],
+  },
+  {
+    title: 'Mi cuenta',
+    items: [
+      { href: '/favoritos', label: 'Favoritos y Seguidos', Icon: Heart },
+      { href: '/cuenta', label: 'Configuración / Cuenta', Icon: Settings },
+      { href: '/cuenta', label: 'Alertas', Icon: BellRing },
+      { href: '/difusion', label: 'Difusión', Icon: Megaphone },
+    ],
+  },
+  {
+    title: 'Negocios',
+    items: [
+      { href: '/publicar', label: 'Publicar mi tienda', Icon: Store },
+      { href: '/widget', label: 'Widget de la red', Icon: LayoutGrid },
+      { href: '/admin', label: 'Panel de administración', Icon: Shield },
+    ],
+  },
+  {
+    title: 'Legal',
+    items: [
+      { href: '/seguridad', label: 'Seguridad y Términos', Icon: ShieldCheck },
+    ],
+  },
 ]
 
 export function Header() {
@@ -72,27 +103,6 @@ export function Header() {
           </span>
         </Link>
 
-        {/* Navegación escritorio */}
-        <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.map((link) => {
-            const active = pathname === link.href
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={active ? 'page' : undefined}
-                className={`rounded-lg px-4 py-2 font-display text-sm font-semibold transition ${
-                  active
-                    ? 'bg-noche text-gold dark:bg-gold dark:text-noche'
-                    : 'text-noche/80 hover:bg-noche/5 hover:text-noche dark:text-papel/85 dark:hover:bg-white/5 dark:hover:text-white'
-                }`}
-              >
-                {link.label}
-              </Link>
-            )
-          })}
-        </nav>
-
         {/* Acciones */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle />
@@ -107,14 +117,6 @@ export function Header() {
           )}
           <NotificationsBell />
           <Link
-            href="/cuenta"
-            aria-label="Mi cuenta"
-            title="Mi cuenta"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11"
-          >
-            <User size={20} aria-hidden />
-          </Link>
-          <Link
             href="/admin"
             aria-label="Panel de administración"
             title="Panel de administración"
@@ -126,7 +128,7 @@ export function Header() {
           <button
             type="button"
             data-mobile-menu-root
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold min-[420px]:h-11 min-[420px]:w-11"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             aria-controls="nexo-menu-movil"
@@ -137,31 +139,46 @@ export function Header() {
         </div>
       </div>
 
-      {/* Menú móvil desplegable */}
+      {/* Menú ☰ consolidado: todas las opciones (antes estaban en la barra lateral) */}
       {open && (
         <div
           id="nexo-menu-movil"
           data-mobile-menu-root
-          className="menu-drop border-t border-noche/10 bg-papel px-4 py-3 shadow-lg dark:border-white/10 dark:bg-noche lg:hidden"
+          className="menu-drop z-40 border-t border-noche/10 bg-papel px-4 py-3 shadow-lg dark:border-white/10 dark:bg-noche sm:absolute sm:right-4 sm:top-full sm:w-[27rem] sm:rounded-2xl sm:border sm:border-noche/10 sm:shadow-2xl sm:dark:border-white/10"
         >
-          <nav aria-label="Menú móvil" className="flex flex-col">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-xl px-4 py-3 font-display font-semibold text-noche transition hover:bg-noche/5 dark:text-papel dark:hover:bg-white/5"
-              >
-                {link.label}
-              </Link>
+          <nav aria-label="Menú de Nexo Tiendas" className="grid max-h-[80vh] gap-3 overflow-y-auto sm:grid-cols-2">
+            {MENU_GROUPS.map((group) => (
+              <div key={group.title}>
+                <p className="px-2 pb-1 font-display text-[9px] font-extrabold uppercase tracking-[0.22em] text-noche/45 dark:text-papel/45">{group.title}</p>
+                <ul className="flex flex-col">
+                  {group.items.map(({ href, label, Icon }) => {
+                    const active = pathname === href
+                    return (
+                      <li key={label}>
+                        <Link
+                          href={href}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2.5 font-display text-[13px] font-semibold transition ${
+                            active
+                              ? 'bg-noche text-gold dark:bg-gold dark:text-noche'
+                              : 'text-noche/85 hover:bg-noche/5 hover:text-noche dark:text-papel/85 dark:hover:bg-white/5 dark:hover:text-white'
+                          }`}
+                        >
+                          <Icon size={17} aria-hidden className="shrink-0 opacity-80" /> <span className="min-w-0 truncate">{label}</span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
             ))}
-            {!standalone && (
-              <button type="button" onClick={triggerInstall} className="btn-gold mt-2">
-                <Download size={18} aria-hidden /> Instalar app
-              </button>
-            )}
-            <Link href="/admin" className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-noche/60 transition hover:bg-noche/5 dark:text-papel/60 dark:hover:bg-white/5">
-              <Shield size={16} aria-hidden /> Panel de administración
-            </Link>
+            <div className="sm:col-span-2">
+              {!standalone && (
+                <button type="button" onClick={triggerInstall} className="btn-gold w-full">
+                  <Download size={18} aria-hidden /> Instalar app
+                </button>
+              )}
+            </div>
           </nav>
         </div>
       )}
