@@ -17,6 +17,7 @@ import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { BottomNav } from '@/components/bottom-nav'
+import { GuestExitPill } from '@/components/guest-exit-pill'
 import { InstallPrompt } from '@/components/install-prompt'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
 
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="contenido" className="relative">{children}</main>
             <Footer />
             <BottomNav />
+            <GuestExitPill />
             <InstallPrompt />
           </FavoritesProvider>
         </ThemeProvider>

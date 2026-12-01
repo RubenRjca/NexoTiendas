@@ -17,9 +17,8 @@ import { GoogleButton } from '@/components/google-button'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { fetchAnnouncements, isRecent } from '@/lib/feed'
 import { SEED_STORES } from '@/features/stores/seed-data'
+import { enterGuestMode, isGuestMode, GUEST_EVENT } from '@/lib/guest-mode'
 import type { StoreAnnouncement } from '@/types'
-
-const GUEST_KEY = 'nexo:guest-continue'
 
 export function StandaloneHome() {
   const experience = useDeviceExperience()
@@ -64,14 +63,20 @@ export function StandaloneHome() {
   }, [])
 
   useEffect(() => {
-    setGuest(window.localStorage.getItem(GUEST_KEY) === '1')
+    // Modo invitado solo en sessionStorage (nunca localStorage/cookies): al
+    // cerrar y reabrir la app, el modo invitado termina solo.
+    try { window.localStorage.removeItem('nexo:guest-continue') } catch { /* opcional */ }
+    setGuest(isGuestMode())
     setChecked(true)
+    const sync = () => setGuest(isGuestMode())
+    window.addEventListener(GUEST_EVENT, sync)
+    return () => window.removeEventListener(GUEST_EVENT, sync)
   }, [])
 
   useEffect(() => { if (checked) void loadSessionData() }, [checked, loadSessionData])
 
   const continueAsGuest = () => {
-    window.localStorage.setItem(GUEST_KEY, '1')
+    enterGuestMode() // sessionStorage únicamente: al cerrar la app, vuelve el acceso
     setGuest(true)
   }
 

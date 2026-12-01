@@ -2,10 +2,53 @@
 // ── Barra inferior fija en móvil (sensación de app nativa) ───────
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { Home, Tag, Heart, Briefcase, User } from 'lucide-react'
+import { useDeviceExperience } from '@/components/use-device-experience'
+import { isGuestMode, GUEST_EVENT } from '@/lib/guest-mode'
+import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 
 export function BottomNav() {
   const pathname = usePathname()
+  const experience = useDeviceExperience()
+  const [ready, setReady] = useState(false)
+  const [guest, setGuest] = useState(false)
+  const [session, setSession] = useState(false)
+  const [authChecked, setAuthChecked] = useState(false)
+
+  // Montaje solo en cliente: el SSR no puede saber el modo (standalone) ni el
+  // estado de sesión, así el HTML del servidor y el primer render coinciden.
+  useEffect(() => { setReady(true) }, [])
+
+  // Sincroniza el modo invitado (vive en sessionStorage)
+  useEffect(() => {
+    const sync = () => setGuest(isGuestMode())
+    sync()
+    window.addEventListener(GUEST_EVENT, sync)
+    return () => window.removeEventListener(GUEST_EVENT, sync)
+  }, [])
+
+  // Detecta si hay sesión (cualquier rol)
+  useEffect(() => {
+    if (!isSupabaseConfigured) { setAuthChecked(true); return }
+    const sb = getSupabaseBrowser()
+    if (!sb) { setAuthChecked(true); return }
+    sb.auth.getSession().then(({ data }) => {
+      setSession(Boolean(data.session?.user))
+      setAuthChecked(true)
+    })
+    const { data: listener } = sb.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(Boolean(nextSession?.user))
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  // Vista App Instalada, pantalla de acceso (sin sesión y sin invitado):
+  // la barra inferior NO se renderiza hasta iniciar sesión (cualquier rol)
+  // o activar explícitamente el modo invitado. Mientras se resuelve el estado,
+  // tampoco se pinta (evita un parpadeo de la barra sobre la pantalla de acceso).
+  const installGate = experience === 'app_installed' && (!authChecked || (!session && !guest))
+  if (!ready || installGate) return null
 
   const item = (active: boolean) =>
     `flex h-full flex-col items-center justify-center gap-0.5 text-[9px] font-semibold transition ${
