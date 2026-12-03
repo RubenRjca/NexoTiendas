@@ -55,6 +55,7 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
   const [cart, setCart] = useState<Record<string, number>>({})
   const [note, setNote] = useState('')
   const [sendState, setSendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [sentKind, setSentKind] = useState<'pedido' | 'encargo'>('pedido')
   const [sendError, setSendError] = useState<string | null>(null)
 
   const consult = useCallback(async (raw?: string) => {
@@ -108,14 +109,12 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
   const cartItems = useMemo(() => products
     .map((p) => ({ ...p, qty: cart[p.id] ?? 0 }))
     .filter((p) => p.qty > 0), [products, cart])
+  const hasEncargo = cartItems.some((i) => i.stock_qty === 0)
   const cartTotal = useMemo(() => Math.round(cartItems.reduce((s, i) => s + i.qty * i.price_usd, 0) * 100) / 100, [cartItems])
   const cartCount = cartItems.reduce((s, i) => s + i.qty, 0)
 
-  const bump = (id: string, delta: number) => {
-    const target = products.find((p) => p.id === id)
-    if (target?.stock_qty === 0) return
-    setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + delta) }))
-  }
+  const bump = (id: string, delta: number) => setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + delta) }))
+  const addEncargo = (id: string) => setCart((c) => ({ ...c, [id]: Math.max(1, c[id] ?? 1) }))
 
   const sendWebOrder = async () => {
     if (!linkedCode || cartItems.length === 0 || sendState === 'sending') return
@@ -123,10 +122,10 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
     try {
       const res = await fetch('/api/mini/pedido', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, code: linkedCode, note: note.trim().slice(0, 200), items: cartItems.map((i) => ({ productId: i.id, qty: i.qty })) }),
+        body: JSON.stringify({ slug, code: linkedCode, note: note.trim().slice(0, 200), items: cartItems.map((i) => ({ productId: i.id, qty: i.qty })), commitment: hasEncargo }),
       })
       const json = await res.json() as { ok: boolean; error?: string }
-      if (json.ok) { setSendState('sent'); setCart({}); setNote('') }
+      if (json.ok) { setSentKind(hasEncargo ? 'encargo' : 'pedido'); setSendState('sent'); setCart({}); setNote('') }
       else { setSendState('error'); setSendError(json.error ?? 'No se pudo enviar el pedido.') }
     } catch { setSendState('error'); setSendError('Sin conexión. Intenta por WhatsApp o de nuevo en unos minutos.') }
   }
@@ -166,9 +165,13 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
                     </span>
                   </div>
                   <div className="mt-2 flex items-center justify-end gap-2 border-t border-white/5 pt-2">
-                    <button type="button" aria-label="Quitar uno" onClick={() => bump(p.id, -1)} disabled={qty === 0 || agotado} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-papel transition enabled:hover:border-gold disabled:opacity-25"><Minus size={14} aria-hidden /></button>
+                    <button type="button" aria-label="Quitar uno" onClick={() => bump(p.id, -1)} disabled={qty === 0} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-papel transition enabled:hover:border-gold disabled:opacity-25"><Minus size={14} aria-hidden /></button>
                     <span aria-live="polite" className="w-6 text-center font-display text-sm font-extrabold text-white">{qty}</span>
-                    <button type="button" aria-label="Agregar uno al pedido" onClick={() => bump(p.id, 1)} disabled={agotado} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-noche transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"><Plus size={14} aria-hidden /></button>
+                    {agotado ? (
+                      <button type="button" onClick={() => addEncargo(p.id)} className="h-8 rounded-lg border border-violet-400/50 bg-violet-500/15 px-2.5 text-[9px] font-extrabold uppercase tracking-widest text-violet-300 transition hover:bg-violet-500/25">Encargar</button>
+                    ) : (
+                      <button type="button" aria-label="Agregar uno al pedido" onClick={() => bump(p.id, 1)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-noche transition hover:opacity-90"><Plus size={14} aria-hidden /></button>
+                    )}
                   </div>
                 </li>
               )
@@ -184,23 +187,29 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
             {sendState === 'sent' ? (
               <div role="status" className="text-center">
                 <CheckCircle2 size={30} className="mx-auto text-emerald-400" aria-hidden />
-                <p className="mt-2 font-display text-sm font-extrabold text-white">¡Pedido enviado!</p>
-                <p className="mt-1 text-[11px] leading-snug text-papel/65">Tu vendedor lo revisará y te confirmará la entrega. Puedes seguir consultando tu cuenta con tu código.</p>
+                <p className="mt-2 font-display text-sm font-extrabold text-white">{sentKind === 'encargo' ? '¡Encargo registrado!' : '¡Pedido enviado!'}</p>
+                <p className="mt-1 text-[11px] leading-snug text-papel/65">{sentKind === 'encargo' ? 'Tu encargo quedó apartado para la próxima reposición. Cuando llegue el producto el vendedor te confirmará y deberás recibirlo en ruta.' : 'Tu vendedor lo revisará y te confirmará la entrega. Puedes seguir consultando tu cuenta con tu código.'}</p>
                 <button type="button" onClick={() => setSendState('idle')} className="mt-3 rounded-xl border border-gold/40 px-4 py-2 text-[11px] font-bold text-gold">Hacer otro pedido</button>
               </div>
             ) : (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-gold"><ShoppingCart size={14} aria-hidden /> Tu pedido · {cartCount} {cartCount === 1 ? 'producto' : 'productos'}</p>
+                  <p className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-gold"><ShoppingCart size={14} aria-hidden /> {hasEncargo ? 'Encargo' : 'Tu pedido'} · {cartCount} {cartCount === 1 ? 'producto' : 'productos'}</p>
                   <p className="font-display text-xl font-extrabold text-white">{fmtUsd(cartTotal)}{rate != null && <span className="block text-right text-[9px] font-semibold text-papel/50">{fmtBs(cartTotal, rate)}</span>}</p>
                 </div>
                 <label className="mt-2 block text-[9px] font-bold uppercase tracking-widest text-papel/50" htmlFor="pedido-note"><NotebookPen size={10} className="mr-1 inline" aria-hidden />Nota para el vendedor (opcional)</label>
                 <input id="pedido-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Ej. tocar el timbre dos veces, sin cilantro…" className="mt-1 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-white outline-none placeholder:text-papel/35 focus:border-gold" />
                 {!linkedCode && <p className="mt-2 flex items-start gap-1.5 text-[10px] font-semibold text-amber-300"><AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden /> Primero identifica tu cuenta abajo (tu código) para poder enviar el pedido.</p>}
+                {hasEncargo && (
+                  <div className="mt-2 rounded-xl border border-amber-400/40 bg-amber-500/10 p-2.5 text-[10px] leading-snug text-amber-200">
+                    <p className="flex items-center gap-1.5 font-extrabold uppercase tracking-widest text-amber-300"><AlertTriangle size={12} aria-hidden /> Compromiso de encargo</p>
+                    <p className="mt-1">Tu pedido incluye productos <b>agotados</b>. Al registrarlo, <b>queda apartado para la próxima reposición</b> y, una vez aprobado o en ruta por tu vendedor, <b>no es revocable a última hora y deberás recibirlo</b> cuando el vendedor visite tu zona.</p>
+                  </div>
+                )}
                 {sendState === 'error' && sendError && <p role="alert" className="mt-2 flex items-start gap-1.5 text-[10px] font-semibold text-red-300"><AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden /> {sendError}</p>}
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button type="button" onClick={() => void sendWebOrder()} disabled={!linkedCode || sendState === 'sending'} className="btn-gold flex h-12 items-center justify-center gap-2 text-[11px] disabled:cursor-not-allowed disabled:opacity-40">
-                    {sendState === 'sending' ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Send size={15} aria-hidden />} Enviar pedido por la página
+                    {sendState === 'sending' ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Send size={15} aria-hidden />} {hasEncargo ? 'Confirmar encargo (compromiso)' : 'Enviar pedido por la página'}
                   </button>
                   {waHref ? (
                     <a href={waHref} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-2xl border border-emerald-400/50 bg-emerald-500/15 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-500/25"><MessageCircle size={15} aria-hidden /> Pedir por WhatsApp</a>

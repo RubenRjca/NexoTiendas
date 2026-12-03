@@ -1,12 +1,13 @@
 'use client'
 // ── Módulo Cobros de Hoy (recordatorios y ruta) ───────────────────
 import { useMemo, useState } from 'react'
-import { HandCoins, Send, Loader2, AlertTriangle, CheckCircle2, Undo2, Clock, CalendarClock } from 'lucide-react'
+import { HandCoins, Send, Loader2, AlertTriangle, CheckCircle2, Undo2, Clock, CalendarClock, NotebookPen } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import { SITE_URL } from '@/lib/constants'
 import { clientBalance, accountState, fmtUsd, fmtBs, waLink, todayISO, diffDays, fmtDate } from '@/lib/mini/shared'
 import { PaymentModal } from '@/components/mini/PaymentModal'
 import { PosponerCobroModal } from '@/components/mini/PosponerCobroModal'
+import { NovedadModal } from '@/components/mini/NovedadModal'
 import { restockItems } from '@/components/mini/stock'
 import type { MiniData, MiniClient } from '@/components/mini/mini-types'
 
@@ -14,6 +15,7 @@ export function CobrosHoy({ data }: { data: MiniData }) {
   const { store, clients, orders, payments, bcvRate, reload } = data
   const [payTarget, setPayTarget] = useState<MiniClient | null>(null)
   const [posponerTarget, setPosponerTarget] = useState<MiniClient | null>(null)
+  const [novedadTarget, setNovedadTarget] = useState<MiniClient | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -114,7 +116,8 @@ export function CobrosHoy({ data }: { data: MiniData }) {
               {client.phone && (
                 <a href={waLink(client.phone, reminderText(client, saldo))} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"><Send size={13} aria-hidden /> Avisar por WhatsApp</a>
               )}
-              <button type="button" onClick={() => setPosponerTarget(client)} className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300" title="Posponer el cobro (+3/+5/+7 días o fecha exacta)"><CalendarClock size={13} aria-hidden /> Posponer</button>
+              <button type="button" onClick={() => setPosponerTarget(client)} className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300" title="Posponer el cobro (+1/+3/+5/+7 días o fecha exacta)"><CalendarClock size={13} aria-hidden /> Posponer</button>
+              <button type="button" onClick={() => setNovedadTarget(client)} className="flex items-center gap-1.5 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/70 transition hover:border-amber-500/50 hover:text-amber-700 dark:border-white/15 dark:text-papel/70 dark:hover:text-amber-300" title="Visita sin concretar: registra el motivo y avisa por WhatsApp"><NotebookPen size={13} aria-hidden /> Novedad</button>
               <button type="button" onClick={() => setPayTarget(client)} className="flex items-center gap-1.5 rounded-xl bg-noche px-3 py-2 text-[11px] font-bold text-gold transition hover:opacity-90 dark:bg-gold dark:text-noche"><HandCoins size={13} aria-hidden /> Registrar pago</button>
               <button type="button" onClick={() => void voidLastMovement(client)} disabled={busyId === client.id} className="flex items-center gap-1.5 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/60 transition hover:text-red-500 dark:border-white/15 dark:text-papel/60" title="Anular el último movimiento de este cliente (con auditoría)">
                 {busyId === client.id ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Undo2 size={13} aria-hidden />} Anular último
@@ -139,6 +142,7 @@ export function CobrosHoy({ data }: { data: MiniData }) {
       )}
 
       {posponerTarget && <PosponerCobroModal data={data} clientId={posponerTarget.id} onClose={() => setPosponerTarget(null)} onDone={async () => { setPosponerTarget(null); await reload() }} />}
+      {novedadTarget && <NovedadModal data={data} clientId={novedadTarget.id} context="cobro" onClose={() => setNovedadTarget(null)} onDone={async () => { setNovedadTarget(null); await reload() }} />}
 
       {payTarget && (
         <PaymentModal

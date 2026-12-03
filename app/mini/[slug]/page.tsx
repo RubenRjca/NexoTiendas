@@ -20,7 +20,7 @@ const getStore = cache(async (slug: string) => {
   if (!sb) return null
   const { data } = await sb
     .from('mini_stores')
-    .select('id, slug, name, tagline, description, status, zones, route_days, whatsapp')
+    .select('id, slug, name, tagline, description, status, zones, route_days, whatsapp, routes_text')
     .eq('slug', slug)
     .maybeSingle()
   return data ?? null
@@ -83,6 +83,12 @@ export default async function MiniStorePage({ params }: PageProps) {
             {store.zones && <span className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-papel/80"><MapPin size={12} className="text-gold" aria-hidden /> {store.zones}</span>}
             {store.route_days && <span className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-papel/80"><CalendarClock size={12} className="text-gold" aria-hidden /> {store.route_days}</span>}
           </div>
+          {String((store as Record<string, unknown>).routes_text ?? '').trim() && (
+            <section aria-label="Rutas Programadas" className="mt-3 rounded-2xl border border-gold/35 bg-gold/10 p-3">
+              <p className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.25em] text-gold"><CalendarClock size={12} aria-hidden /> Rutas Programadas</p>
+              <p className="mt-1 whitespace-pre-line text-[11px] font-semibold leading-snug text-papel/90">{String((store as Record<string, unknown>).routes_text)}</p>
+            </section>
+          )}
         </div>
       </header>
 

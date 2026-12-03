@@ -80,7 +80,7 @@ export function MiniDashboard() {
     void loadAll()
   }, [loadBcv, loadAll])
 
-  const incomingCount = useMemo(() => orders.filter((o) => !o.voided && (o.state === 'por_confirmar' || o.state === 'pendiente_entrega')).length, [orders])
+  const incomingCount = useMemo(() => orders.filter((o) => !o.voided && (o.state === 'por_confirmar' || o.state === 'pendiente_entrega' || o.state === 'en_espera_stock')).length, [orders])
 
   const openByCode = useCallback((code: string) => {
     const found = clients.find((c) => c.code === code)
@@ -127,6 +127,7 @@ export function MiniDashboard() {
           <StoreStatusSelect store={store} onChanged={loadAll} />
           </div>
           <StoreWhatsAppEditor store={store} onChanged={loadAll} />
+          <StoreRoutesEditor store={store} onChanged={loadAll} />
         </div>
       </div>
 
@@ -179,6 +180,38 @@ export function MiniDashboard() {
       {scanOpen && <ScannerModal onDetected={openByCode} onClose={() => setScanOpen(false)} />}
       {fichaId && data && <ClientFichaModal data={data} clientId={fichaId} onClose={() => setFichaId(null)} onChanged={loadAll} />}
     </div>
+  )
+}
+
+// ── Rutas Programadas (bloque visible en la paginita pública) ───
+function StoreRoutesEditor({ store, onChanged }: { store: MiniStore; onChanged: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(store.routes_text || '')
+  const [saving, setSaving] = useState(false)
+  const save = async () => {
+    const sb = getSupabaseBrowser(); if (!sb) return
+    const clean = value.trim().slice(0, 300)
+    setSaving(true)
+    await sb.from('mini_stores').update({ routes_text: clean, updated_at: new Date().toISOString() }).eq('id', store.id)
+    setSaving(false); setEditing(false)
+    await onChanged()
+  }
+  if (!editing) {
+    return (
+      <button type="button" onClick={() => { setValue(store.routes_text || ''); setEditing(true) }} className="max-w-64 rounded-lg px-1.5 py-0.5 text-left text-[9px] font-bold leading-snug text-papel/55 transition hover:text-gold" title="Bloque Rutas Programadas en tu paginita: qué sectores recorres y cuándo">
+        {store.routes_text ? `Rutas: ${store.routes_text}` : '+ Programar rutas (visible en tu paginita)'}
+      </button>
+    )
+  }
+  return (
+    <span className="flex w-64 flex-col items-end gap-1">
+      <textarea autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={300} rows={2} placeholder="Ej. Mañana jueves: recorrido por El Centro y La Manga · tarde: El Marqués" aria-label="Rutas programadas para la paginita" className="w-full rounded-lg border border-gold/40 bg-white/10 px-2 py-1 text-[10px] font-semibold leading-snug text-white outline-none placeholder:text-papel/40" onKeyDown={(e) => { if (e.key === 'Escape') setEditing(false) }} />
+      <span className="flex items-center gap-1">
+        <span className="mr-1 text-[8px] font-semibold text-papel/40">{value.length}/300</span>
+        <button type="button" onClick={() => void save()} disabled={saving} className="rounded-lg bg-gold px-2 py-1 text-[9px] font-extrabold uppercase text-noche">{saving ? '…' : 'OK'}</button>
+        <button type="button" onClick={() => setEditing(false)} className="rounded-lg px-1.5 py-1 text-[9px] font-bold text-papel/55 hover:text-white">✕</button>
+      </span>
+    </span>
   )
 }
 

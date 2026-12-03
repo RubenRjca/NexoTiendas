@@ -17,9 +17,9 @@ export async function confirmDelivery(sb: SupabaseClient, storeId: string, order
   await sb.from('mini_activity').insert({ store_id: storeId, kind: 'order', summary: `Entrega confirmada (${fmtUsd(totalUsd)}) a ${clientName}` })
 }
 
-/** Anula un pedido pendiente (por_confirmar / pendiente_entrega) sin tocar el ledger de fiado. */
+/** Anula un pedido pendiente (por_confirmar / pendiente_entrega / en_espera_stock) sin tocar el ledger de fiado. */
 export async function cancelOrder(sb: SupabaseClient, storeId: string, orderId: string, clientName: string, reason: string) {
-  const { error } = await sb.from('mini_orders').update({ state: 'cancelado', voided: true, voided_at: new Date().toISOString(), void_reason: reason.slice(0, 200) }).eq('id', orderId).in('state', ['por_confirmar', 'pendiente_entrega'])
+  const { error } = await sb.from('mini_orders').update({ state: 'cancelado', voided: true, voided_at: new Date().toISOString(), void_reason: reason.slice(0, 200) }).eq('id', orderId).in('state', ['por_confirmar', 'pendiente_entrega', 'en_espera_stock'])
   if (error) throw new Error(error.message)
   await sb.from('mini_activity').insert({ store_id: storeId, kind: 'void', summary: `Pedido cancelado de ${clientName}: ${reason.slice(0, 120)}` })
 }

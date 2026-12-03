@@ -112,6 +112,7 @@ export function isHighRisk(moraDays: number, prorrogasSinAbono: number): boolean
 export const ORDER_STATE_LABEL: Record<string, string> = {
   por_confirmar: 'Por confirmar',
   pendiente_entrega: 'Pendiente de entrega',
+  en_espera_stock: 'En espera de stock',
   entregado: 'Entregado',
   cancelado: 'Cancelado',
 }

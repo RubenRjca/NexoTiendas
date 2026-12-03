@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
 
   const deliveredOrders = (orders ?? []).filter((o) => String(o.state ?? 'entregado') === 'entregado')
   const pendingOrders = (orders ?? [])
-    .filter((o) => ['por_confirmar', 'pendiente_entrega'].includes(String(o.state)))
+    .filter((o) => ['por_confirmar', 'pendiente_entrega', 'en_espera_stock'].includes(String(o.state)))
     .slice(0, 10)
     .map((o) => ({ id: String(o.id), state: String(o.state), items_summary: String(o.items_summary ?? ''), total_usd: Number(o.total_usd), note: String(o.note ?? ''), created_at: String(o.created_at), due_date: String(o.due_date) }))
 

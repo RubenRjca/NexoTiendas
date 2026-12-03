@@ -4,9 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Users, Plus, Pencil, Navigation, CheckCircle2, MapPin, Loader2, X, Trash2, Package,
   Download, FileJson, FileSpreadsheet, History, AlertTriangle, Send,
+  MessageCircle, Check, Megaphone,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
-import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode, waLink, PRODUCT_KIND_LABEL } from '@/lib/mini/shared'
+import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode, waLink, PRODUCT_KIND_LABEL, ORDER_STATE_LABEL, todayISO, diffDays } from '@/lib/mini/shared'
 import type { MiniProductKind } from '@/components/mini/mini-types'
 import { ClientQR } from '@/components/mini/ClientQR'
 import { SITE_URL } from '@/lib/constants'
@@ -19,6 +20,17 @@ export function ClientesBackup({ data }: { data: MiniData }) {
   const [activity, setActivity] = useState<MiniActivity[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState<'todos' | 'hoy' | 'saldo' | 'mora'>('todos')
+  const [reprogramIds, setReprogramIds] = useState<Set<string>>(new Set())
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const today = todayISO()
+  const [avisados, setAvisados] = useState<Set<string>>(() => {
+    if (typeof window === 'undefined') return new Set()
+    try {
+      const raw = window.localStorage.getItem(`mini:avisado:${store.slug}:${todayISO()}`)
+      return new Set(raw ? (JSON.parse(raw) as string[]) : [])
+    } catch { return new Set() }
+  })
 
   const balances = useMemo(() => {
     const map = new Map<string, number>()
@@ -29,7 +41,70 @@ export function ClientesBackup({ data }: { data: MiniData }) {
   useEffect(() => {
     const sb = getSupabaseBrowser(); if (!sb) return
     void sb.from('mini_activity').select('id, kind, summary, created_at, client_id').eq('store_id', store.id).order('created_at', { ascending: false }).limit(8).then(({ data: rows }) => setActivity((rows as MiniActivity[] | null) ?? []))
+    const cutoff = new Date(Date.now() - 60 * 86_400_000).toISOString()
+    void sb.from('mini_activity').select('client_id').eq('store_id', store.id).in('kind', ['prorroga', 'excepcion_riesgo']).gte('created_at', cutoff).limit(300)
+      .then(({ data: rows }) => setReprogramIds(new Set((rows ?? []).map((r) => String((r as { client_id: string | null }).client_id ?? '')).filter(Boolean))))
   }, [store.id, reload])
+
+  // ── Gestión "de hoy" por cliente (motivos para etiqueta) ──
+  const clientInfo = useMemo(() => {
+    const map = new Map<string, { motivos: string[]; saldo: number; mora: boolean; due: string | null }>()
+    for (const c of clients) {
+      const cOrders = orders.filter((o) => o.client_id === c.id && !o.voided)
+      const cPayments = payments.filter((p) => p.client_id === c.id && !p.voided)
+      const saldo = clientBalance(cOrders.filter((o) => (o.state ?? 'entregado') === 'entregado'), cPayments)
+      const entregadas = cOrders.filter((o) => (o.state ?? 'entregado') === 'entregado')
+      const oldestDue = entregadas.reduce<string | null>((min, o) => (!min || o.due_date < min ? o.due_date : min), null)
+      const due = c.next_due ?? oldestDue
+      const motivos: string[] = []
+      if (saldo > 0.009 && due && due <= today) motivos.push('Cobro hoy')
+      if (cOrders.some((o) => o.state === 'pendiente_entrega')) motivos.push('Entrega hoy')
+      if (cOrders.some((o) => o.created_at.slice(0, 10) === today && (o.state === 'por_confirmar' || o.state === 'en_espera_stock'))) motivos.push('Pedido hoy')
+      const mora = saldo > 0.009 && due != null && diffDays(due, today) > 0
+      map.set(c.id, { motivos, saldo, mora, due })
+    }
+    return map
+  }, [clients, orders, payments, today])
+
+  const counts = useMemo(() => ({
+    todos: clients.length,
+    hoy: clients.filter((c) => (clientInfo.get(c.id)?.motivos.length ?? 0) > 0).length,
+    saldo: clients.filter((c) => (clientInfo.get(c.id)?.saldo ?? 0) > 0.009).length,
+    mora: clients.filter((c) => (clientInfo.get(c.id)?.mora ?? false) || reprogramIds.has(c.id)).length,
+  }), [clients, clientInfo, reprogramIds])
+
+  const visibleClients = useMemo(() => {
+    const filtered = clients.filter((c) => {
+      const info = clientInfo.get(c.id)
+      if (filter === 'hoy') return (info?.motivos.length ?? 0) > 0
+      if (filter === 'saldo') return (info?.saldo ?? 0) > 0.009
+      if (filter === 'mora') return (info?.mora ?? false) || reprogramIds.has(c.id)
+      return true
+    })
+    if (filter !== 'hoy') return filtered
+    return [...filtered].sort((a, b) => {
+      const ia = clientInfo.get(a.id); const ib = clientInfo.get(b.id)
+      return (ib?.motivos.length ?? 0) - (ia?.motivos.length ?? 0) || a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name)
+    })
+  }, [filter, clients, clientInfo, reprogramIds])
+
+  const toggleAvisado = (code: string) => setAvisados((prev) => {
+    const next = new Set(prev)
+    if (next.has(code)) next.delete(code); else next.add(code)
+    try { window.localStorage.setItem(`mini:avisado:${store.slug}:${todayISO()}`, JSON.stringify([...next])) } catch { /* modo privado: solo en memoria */ }
+    return next
+  })
+
+  const comunicado = `📢 Avisando ruta de hoy: *${store.name}* pasará por la zona el día de hoy. Si hay cualquier imprevisto (salud, transporte, clima) lo aviso por este medio con tiempo. — *${store.name}*`
+  const copyComunicado = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(comunicado)
+      setCopiedId(id)
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 2500)
+    } catch {
+      setError('No se pudo copiar automáticamente. Mantén presionado para copiar el comunicado.')
+    }
+  }
 
   // ── Respaldos (JSON completo / CSV resumen) ─────────────────────
   const download = (filename: string, blob: Blob) => {
@@ -92,7 +167,7 @@ export function ClientesBackup({ data }: { data: MiniData }) {
           headers: ['Fecha', 'Codigo_cliente', 'Detalle', 'Total_USD', 'Tasa_BCV', 'Freq', 'Proximo_cobro', 'Estado', 'Origen', 'Nota'],
           rows: orders.filter((o) => !o.voided).map((o) => {
             const c = clients.find((x) => x.id === o.client_id)
-            return [new Date(o.created_at).toISOString(), c?.code ?? o.client_id, o.items_summary, Number(o.total_usd).toFixed(2), Number(o.bcv_rate).toFixed(2), o.freq, o.due_date, o.state ?? 'entregado', o.origin ?? 'vendedor', o.note ?? '']
+            return [new Date(o.created_at).toISOString(), c?.code ?? o.client_id, o.items_summary, Number(o.total_usd).toFixed(2), Number(o.bcv_rate).toFixed(2), o.freq, o.due_date, ORDER_STATE_LABEL[String(o.state ?? 'entregado')] ?? String(o.state ?? 'entregado'), o.origin ?? 'vendedor', o.note ?? '']
           }),
         },
         {
@@ -143,23 +218,43 @@ export function ClientesBackup({ data }: { data: MiniData }) {
           <h2 id="cli-sec" className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-noche/70 dark:text-papel/70"><Users size={14} aria-hidden /> Mis clientes ({clients.length})</h2>
           <button type="button" onClick={() => setEditing('new')} className="flex items-center gap-1 text-[11px] font-bold text-naranja hover:opacity-80 dark:text-gold"><Plus size={13} aria-hidden /> Nuevo cliente</button>
         </div>
+        <div role="tablist" aria-label="Filtrar clientes" className="mt-2 flex flex-wrap gap-1">
+          {FILTER_TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={filter === t.id} onClick={() => setFilter(t.id)} className={`rounded-lg border px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-widest transition ${filter === t.id ? 'border-noche bg-noche text-gold dark:border-gold dark:bg-gold dark:text-noche' : 'border-noche/12 text-noche/55 hover:border-gold/50 dark:border-white/12 dark:text-papel/55'}`}>{t.label} ({counts[t.id]})</button>
+          ))}
+        </div>
         <ul className="mt-2 divide-y divide-noche/8 dark:divide-white/8">
-          {clients.map((c) => {
-            const saldo = balances.get(c.id) ?? 0
+          {visibleClients.map((c) => {
+            const info = clientInfo.get(c.id)
+            const saldo = info?.saldo ?? balances.get(c.id) ?? 0
+            const motivos = info?.motivos ?? []
+            const avisado = avisados.has(c.code)
+            const wa = c.phone
+              ? waLink(c.phone, `¡Hola ${c.alias || c.name}! 👋 Te saluda *${store.name}*. Paso hoy por tu zona 🚚${motivos.length > 0 ? ` — pendientes: ${motivos.map((m) => m.toLowerCase()).join(', ')}` : ''}. ¿Todo bien?`)
+              : null
             return (
               <li key={c.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="min-w-0">
                   <span className="block truncate text-[11px] font-bold text-noche dark:text-white">{c.name}{c.alias ? <span className="font-semibold text-noche/50 dark:text-papel/50"> · “{c.alias}”</span> : null}</span>
                   <span className="block text-[9px] font-bold uppercase tracking-widest text-noche/45 dark:text-papel/45">{c.code}{c.zone ? ` · ${c.zone}` : ''}{c.gps_lat != null ? ' · GPS ✓' : ''}</span>
+                  {(motivos.length > 0 || avisado) && (
+                    <span className="mt-1 flex flex-wrap items-center gap-1">
+                      {motivos.map((m) => <span key={m} className={`rounded-full border px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-widest ${MOTIVO_STYLE[m] ?? 'border-noche/15 text-noche/55'}`}>{m}</span>)}
+                      {avisado && <span className="flex items-center gap-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-widest text-emerald-600 dark:text-emerald-400"><Check size={9} aria-hidden /> Avisado</span>}
+                    </span>
+                  )}
                 </span>
-                <span className="flex shrink-0 items-center gap-2">
+                <span className="flex shrink-0 items-center gap-1.5">
                   <span className={`text-[11px] font-extrabold ${saldo > 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`}>{saldo > 0 ? fmtUsd(saldo) : 'Al día'}</span>
+                  {wa && <a href={wa} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${c.name}`} title="Abrir WhatsApp del cliente (usa el teléfono de su ficha)" className="rounded-lg border border-emerald-500/40 p-1.5 text-emerald-600 transition hover:bg-emerald-500/10 dark:text-emerald-400"><MessageCircle size={13} aria-hidden /></a>}
+                  <button type="button" onClick={() => toggleAvisado(c.code)} aria-pressed={avisado} aria-label={avisado ? 'Quitar marca de avisado' : 'Marcar como avisado'} title="Marca de aviso (solo hoy)" className={`rounded-lg border p-1.5 transition ${avisado ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'border-noche/15 text-noche/45 hover:border-emerald-500/40 dark:border-white/15 dark:text-papel/45'}`}><Check size={13} aria-hidden /></button>
+                  <button type="button" onClick={() => void copyComunicado(c.id)} aria-label="Copiar comunicado de ruta" title="Copiar comunicado rápido para Pegar en Estados o Lista de Difusión" className="rounded-lg border border-noche/15 p-1.5 text-noche/55 transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel/55 dark:hover:text-gold">{copiedId === c.id ? <Check size={13} className="text-emerald-500" aria-hidden /> : <Megaphone size={13} aria-hidden />}</button>
                   <button type="button" aria-label="Editar cliente" onClick={() => setEditing(c)} className="rounded-lg border border-noche/15 p-1.5 text-noche/60 dark:border-white/15 dark:text-papel/60"><Pencil size={13} aria-hidden /></button>
                 </span>
               </li>
             )
           })}
-          {clients.length === 0 && <li className="py-3 text-center text-[11px] text-noche/50 dark:text-papel/50">Aún no tienes clientes. Créalos aquí o durante una orden.</li>}
+          {visibleClients.length === 0 && <li className="py-3 text-center text-[11px] text-noche/50 dark:text-papel/50">{filter === 'hoy' ? 'Nada programado para hoy. 🎉' : filter === 'todos' ? 'Aún no tienes clientes. Créalos aquí o durante una orden.' : 'Ningún cliente en este filtro.'}</li>}
         </ul>
       </section>
 
@@ -192,6 +287,20 @@ export function ClientesBackup({ data }: { data: MiniData }) {
     </div>
   )
 }
+
+
+const MOTIVO_STYLE: Record<string, string> = {
+  'Cobro hoy': 'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  'Entrega hoy': 'border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  'Pedido hoy': 'border-violet-500/50 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+}
+
+const FILTER_TABS = [
+  { id: 'todos' as const, label: 'Todos' },
+  { id: 'hoy' as const, label: 'De hoy' },
+  { id: 'saldo' as const, label: 'Con saldo' },
+  { id: 'mora' as const, label: 'En mora / reprogr.' },
+]
 
 // ── Alta rápida de producto ───────────────────────────────────────
 const KIND_OPTIONS: { id: MiniProductKind; label: string }[] = [

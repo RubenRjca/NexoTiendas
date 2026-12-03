@@ -12,7 +12,7 @@ import type { MiniData } from '@/components/mini/mini-types'
 export function PosponerCobroModal({ data, clientId, onClose, onDone }: { data: MiniData; clientId: string; onClose: () => void; onDone: () => Promise<void> }) {
   const { store, clients, orders, payments, bcvRate, reload } = data
   const client = clients.find((c) => c.id === clientId) ?? null
-  const [shortcut, setShortcut] = useState<3 | 5 | 7 | 'custom'>(5)
+  const [shortcut, setShortcut] = useState<1 | 3 | 5 | 7 | 'custom'>(5)
   const [customDate, setCustomDate] = useState(() => addDaysISO(todayISO(), 5))
   const [addCharge, setAddCharge] = useState(false)
   const [charge, setCharge] = useState('')
@@ -78,8 +78,8 @@ export function PosponerCobroModal({ data, clientId, onClose, onDone }: { data: 
 
         <fieldset className="mt-3">
           <legend className="text-[10px] font-bold uppercase tracking-widest text-noche/55 dark:text-papel/55">Posponer</legend>
-          <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-            {([3, 5, 7] as const).map((d) => (
+          <div className="mt-1.5 grid grid-cols-5 gap-1.5">
+            {([1, 3, 5, 7] as const).map((d) => (
               <button key={d} type="button" onClick={() => setShortcut(d)} aria-pressed={shortcut === d} className={`min-h-11 rounded-xl border text-[12px] font-extrabold transition ${shortcut === d ? 'border-gold bg-gold/15 text-naranja dark:text-gold' : 'border-noche/15 text-noche/60 dark:border-white/15 dark:text-papel/60'}`}>+{d} días</button>
             ))}
             <button type="button" onClick={() => setShortcut('custom')} aria-pressed={shortcut === 'custom'} className={`min-h-11 rounded-xl border text-[11px] font-extrabold transition ${shortcut === 'custom' ? 'border-gold bg-gold/15 text-naranja dark:text-gold' : 'border-noche/15 text-noche/60 dark:border-white/15 dark:text-papel/60'}`}>Fecha<br />exacta</button>

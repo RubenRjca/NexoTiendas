@@ -1,7 +1,10 @@
-// /api/mini/pedido — POST { slug, code, items: [{ productId, qty }], note? }
+// /api/mini/pedido — POST { slug, code, items: [{ productId, qty }], note?, commitment? }
 // Pedido enviado desde la paginita pública (sin cuenta, rate limited).
 // Los TOTALES se calculan en el servidor con los precios del catálogo:
-// nunca se confía en montos del cliente. Nace como 'por_confirmar'.
+// nunca se confía en montos del cliente. Si TODO está disponible nace como
+// 'por_confirmar'; si incluye agotados nace como 'en_espera_stock' y exige
+// commitment: true (el cliente aceptó el compromiso de recibirlo en la
+// próxima reposición; no es revocable a última hora una vez en ruta).
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
@@ -28,6 +31,7 @@ export async function POST(request: NextRequest) {
   const slug = String(b.slug ?? '').trim().toLowerCase()
   const code = String(b.code ?? '').trim().toUpperCase()
   const note = String(b.note ?? '').trim().slice(0, 200)
+  const commitment = b.commitment === true
   const rawItems = Array.isArray(b.items) ? b.items.slice(0, 40) : []
   if (!/^[a-z0-9][a-z0-9-]{2,59}$/.test(slug)) return NextResponse.json({ ok: false, error: 'Tienda no válida.' }, { status: 422 })
   if (!/^[A-Z0-9]{4,10}$/.test(code)) return NextResponse.json({ ok: false, error: 'Código de cliente no válido.' }, { status: 422 })
@@ -52,7 +56,10 @@ export async function POST(request: NextRequest) {
   const priceMap = new Map((products ?? []).map((p) => [String(p.id), { name: String(p.name), price: Number(p.price_usd), stock: p.stock_qty == null ? null : Number(p.stock_qty) }]))
 
   const agotados = clean.filter((i) => priceMap.get(i.productId)?.stock === 0).map((i) => priceMap.get(i.productId)?.name)
-  if (agotados.length > 0) return NextResponse.json({ ok: false, error: `Agotado: ${[...new Set(agotados)].join(', ')}. Quita esos productos e intenta de nuevo.` }, { status: 409 })
+  const encargo = agotados.length > 0
+  if (encargo && !commitment) {
+    return NextResponse.json({ ok: false, needsCommitment: true, error: `Agotado: ${[...new Set(agotados)].join(', ')}. Puedes encargarlo para la próxima reposición aceptando el compromiso de recibirlo.` }, { status: 409 })
+  }
 
   const items = clean
     .map((i) => { const p = priceMap.get(i.productId); return p ? { name: p.name, qty: i.qty, unitPrice: p.price, amount: round2(i.qty * p.price), product_id: i.productId } : null })
@@ -71,14 +78,14 @@ export async function POST(request: NextRequest) {
     items, items_summary: summary,
     total_usd: total, bcv_rate: bcv.rate,
     freq: 'semanal', due_date: due,
-    state: 'por_confirmar', origin: 'cliente', note,
+    state: encargo ? 'en_espera_stock' : 'por_confirmar', origin: 'cliente', note,
   }).select('id').single()
   if (insErr || !inserted) {
     console.error('mini/pedido insert:', insErr?.message)
     return NextResponse.json({ ok: false, error: 'No se pudo registrar el pedido. Intenta por WhatsApp.' }, { status: 500 })
   }
 
-  await client.from('mini_activity').insert({ store_id: store.id, kind: 'order', summary: `Pedido web de ${String(cli.name)} · $${total.toFixed(2)} · por confirmar` })
+  await client.from('mini_activity').insert({ store_id: store.id, client_id: cli.id, kind: encargo ? 'order' : 'order', summary: encargo ? `Encargo web de ${String(cli.name)} · $${total.toFixed(2)} · en espera de stock` : `Pedido web de ${String(cli.name)} · $${total.toFixed(2)} · por confirmar` })
 
-  return NextResponse.json({ ok: true, order_id: String(inserted.id), total_usd: total, bcv_rate: bcv.rate })
+  return NextResponse.json({ ok: true, state: encargo ? 'en_espera_stock' : 'por_confirmar', order_id: String(inserted.id), total_usd: total, bcv_rate: bcv.rate })
 }

@@ -6,23 +6,33 @@
 import { useState } from 'react'
 import { Truck, Loader2, Check, Minus, Plus, PackageOpen, AlertTriangle } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
-import { fmtUsd, fmtBs, PRODUCT_KIND_LABEL } from '@/lib/mini/shared'
+import { fmtUsd, fmtBs, PRODUCT_KIND_LABEL, waLink } from '@/lib/mini/shared'
+import { assignWaitingOrders, type AssignedWaiting } from '@/components/mini/stock'
+import { MessageCircle, X, PackageCheck } from 'lucide-react'
 import type { MiniData, MiniProduct } from '@/components/mini/mini-types'
 
 export function InventarioRuta({ data }: { data: MiniData }) {
   const { store, products, bcvRate, reload } = data
+  const { clients } = data
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadAmounts, setLoadAmounts] = useState<Record<string, string>>({})
+  const [assigned, setAssigned] = useState<AssignedWaiting[]>([])
 
   const setStock = async (p: MiniProduct, value: number | null) => {
     const sb = getSupabaseBrowser(); if (!sb) return
     setBusyId(p.id); setError(null)
     const clamped = value == null ? null : Math.max(0, Math.floor(value))
+    const increased = clamped != null && clamped > (p.stock_qty ?? 0)
     const { error: err } = await sb.from('mini_products').update({ stock_qty: clamped }).eq('id', p.id).eq('store_id', store.id)
     if (err) setError(err.message)
     else await sb.from('mini_activity').insert({ store_id: store.id, kind: 'inventory', summary: clamped == null ? `${p.name}: sin control de inventario` : `${p.name}: stock fijado en ${clamped}` })
     setBusyId(null)
+    // Al REPONER: asigna encargos en espera por orden cronológico de llegada
+    if (increased) {
+      const newly = await assignWaitingOrders(sb, store.id).catch(() => [])
+      if (newly.length > 0) setAssigned((cur) => [...cur, ...newly])
+    }
     await reload()
   }
 
@@ -49,6 +59,25 @@ export function InventarioRuta({ data }: { data: MiniData }) {
         <Truck size={24} className="text-naranja dark:text-gold" aria-hidden />
       </div>
       <p className="rounded-xl border border-noche/10 bg-white/60 px-3 py-2 text-[10px] font-semibold leading-snug text-noche/60 dark:border-white/10 dark:bg-white/5 dark:text-papel/60">“Sin control” = el producto siempre está disponible en tu paginita. Al entregar una orden se descuentan solas las unidades; al llegar a 0 se marca <b>Agotado</b>. Si anulas un movimiento por error, se repone solo.</p>
+      {assigned.length > 0 && (
+        <div role="status" className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+          <p className="flex items-center justify-between gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-emerald-700 dark:text-emerald-300"><span className="flex items-center gap-1.5"><PackageCheck size={14} aria-hidden /> {assigned.length} encargo{assigned.length > 1 ? 's' : ''} confirmado{assigned.length > 1 ? 's' : ''} por reposición</span><button type="button" onClick={() => setAssigned([])} aria-label="Descartar avisos" className="rounded-lg p-1 text-emerald-700/70 hover:text-emerald-800 dark:text-emerald-300/70"><X size={14} aria-hidden /></button></p>
+          <ul className="mt-2 divide-y divide-emerald-500/15">
+            {assigned.map((a) => {
+              const c = clients.find((x) => x.id === a.clientId)
+              return (
+                <li key={a.orderId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span className="min-w-0">
+                    <span className="block text-[11px] font-extrabold text-noche dark:text-white">{c?.name ?? 'Cliente'} · {fmtUsd(a.totalUsd)}</span>
+                    <span className="block truncate text-[9px] font-semibold text-noche/55 dark:text-papel/55">{a.summary}</span>
+                  </span>
+                  {c?.phone && <a href={waLink(c.phone, `¡Hola ${c.alias || c.name}! 👋 Ya llegó el producto que encargaste (${a.summary.slice(0, 90)}). Queda apartado para ti — paso en ruta por tu zona 🚚 — *${store.name}*`)} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-2 text-[10px] font-extrabold text-emerald-700 transition hover:bg-emerald-500/25 dark:text-emerald-300"><MessageCircle size={13} aria-hidden /> Ya llegó, avisar</a>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
       {error && <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-[11px] font-semibold text-red-600 dark:text-red-400"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
 
       {products.length === 0 ? (
