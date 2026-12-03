@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
   const [{ data: orders }, { data: payments }] = await Promise.all([
     client.from('mini_orders')
-      .select('id, items, items_summary, total_usd, bcv_rate, due_date, created_at')
+      .select('id, items, items_summary, total_usd, bcv_rate, due_date, state, note, created_at')
       .eq('client_id', c.id).eq('voided', false)
       .order('created_at', { ascending: false }).limit(50),
     client.from('mini_payments')
@@ -57,7 +57,13 @@ export async function POST(request: NextRequest) {
       .order('created_at', { ascending: false }).limit(50),
   ])
 
-  const totalVentas = (orders ?? []).reduce((s, o) => s + Number(o.total_usd), 0)
+  const deliveredOrders = (orders ?? []).filter((o) => String(o.state ?? 'entregado') === 'entregado')
+  const pendingOrders = (orders ?? [])
+    .filter((o) => ['por_confirmar', 'pendiente_entrega'].includes(String(o.state)))
+    .slice(0, 10)
+    .map((o) => ({ id: String(o.id), state: String(o.state), items_summary: String(o.items_summary ?? ''), total_usd: Number(o.total_usd), note: String(o.note ?? ''), created_at: String(o.created_at), due_date: String(o.due_date) }))
+
+  const totalVentas = deliveredOrders.reduce((s, o) => s + Number(o.total_usd), 0)
   const totalPagos = (payments ?? []).reduce((s, p) => s + Number(p.amount_usd), 0)
   const saldo = usd(totalVentas - totalPagos)
   const estado = saldo <= 0.009 ? 'al_dia' : totalPagos > 0 ? 'abonado' : 'pendiente'
@@ -65,7 +71,7 @@ export async function POST(request: NextRequest) {
 
   // Historial cronológico unificado (compras y pagos)
   const timeline = [
-    ...(orders ?? []).map((o) => ({
+    ...deliveredOrders.map((o) => ({
       type: 'compra' as const,
       at: String(o.created_at),
       label: String(o.items_summary || 'Entrega'),
@@ -83,7 +89,7 @@ export async function POST(request: NextRequest) {
     })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 30)
 
-  const lastOrder = (orders ?? [])[0] ?? null
+  const lastOrder = deliveredOrders[0] ?? null
 
   return NextResponse.json({
     ok: true,
@@ -100,6 +106,7 @@ export async function POST(request: NextRequest) {
       bcv_stale: bcv.stale,
       next_due: c.next_due ?? null,
     },
+    pending_orders: pendingOrders,
     last_order: lastOrder ? {
       at: String(lastOrder.created_at),
       items: String(lastOrder.items_summary ?? ''),

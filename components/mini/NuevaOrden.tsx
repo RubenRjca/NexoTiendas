@@ -6,6 +6,7 @@ import { useDeviceExperience } from '@/components/use-device-experience'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import { SITE_URL } from '@/lib/constants'
 import { genClientCode, clientBalance, fmtUsd, fmtBs, waLink, todayISO, addDaysISO, FREQ_DAYS, fmtDateTime } from '@/lib/mini/shared'
+import { ClientQR } from '@/components/mini/ClientQR'
 import type { MiniData, MiniOrderItem } from '@/components/mini/mini-types'
 
 interface QuickClient {
@@ -74,7 +75,7 @@ export function NuevaOrden({ data }: { data: MiniData }) {
   const balances = useMemo(() => {
     const map = new Map<string, number>()
     for (const c of clients) {
-      map.set(c.id, clientBalance(orders.filter((o) => o.client_id === c.id), payments.filter((p) => p.client_id === c.id)))
+      map.set(c.id, clientBalance(orders.filter((o) => o.client_id === c.id && (o.state ?? 'entregado') === 'entregado'), payments.filter((p) => p.client_id === c.id)))
     }
     return map
   }, [clients, orders, payments])
@@ -203,6 +204,11 @@ export function NuevaOrden({ data }: { data: MiniData }) {
           <button type="button" onClick={() => setSaved(null)} className="btn-ghost !px-4 !py-3 text-xs">Hacer otra orden</button>
         </div>
         {!waComprobante && <p className="mt-2 text-[10px] text-noche/50 dark:text-papel/50">El cliente no tiene teléfono registrado; anota su código para que consulte su cuenta en la paginita.</p>}
+        <div className="mt-4 border-t border-emerald-500/25 pt-4">
+          <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-noche/50 dark:text-papel/50">QR de consulta para {saved.clientName}</p>
+          <p className="mt-0.5 text-[10px] font-semibold text-noche/55 dark:text-papel/55">El cliente abre la cámara, apunta a este código y ve su cuenta al instante.</p>
+          <div className="mt-2 flex justify-center"><ClientQR slug={store.slug} code={saved.clientCode} size={148} /></div>
+        </div>
       </div>
     )
   }

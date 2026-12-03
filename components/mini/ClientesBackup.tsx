@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Users, Plus, Pencil, Navigation, CheckCircle2, MapPin, Loader2, X, Trash2, Package,
-  Download, FileJson, FileSpreadsheet, History, AlertTriangle,
+  Download, FileJson, FileSpreadsheet, History, AlertTriangle, Send,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
-import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode } from '@/lib/mini/shared'
+import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode, waLink } from '@/lib/mini/shared'
+import { ClientQR } from '@/components/mini/ClientQR'
+import { SITE_URL } from '@/lib/constants'
 import { buildCsv } from '@/lib/mini/csv'
 import type { MiniData, MiniClient, MiniProduct, MiniActivity } from '@/components/mini/mini-types'
 
@@ -19,7 +21,7 @@ export function ClientesBackup({ data }: { data: MiniData }) {
 
   const balances = useMemo(() => {
     const map = new Map<string, number>()
-    for (const c of clients) map.set(c.id, clientBalance(orders.filter((o) => o.client_id === c.id && !o.voided), payments.filter((p) => p.client_id === c.id && !p.voided)))
+    for (const c of clients) map.set(c.id, clientBalance(orders.filter((o) => o.client_id === c.id && !o.voided && (o.state ?? 'entregado') === 'entregado'), payments.filter((p) => p.client_id === c.id && !p.voided)))
     return map
   }, [clients, orders, payments])
 
@@ -86,10 +88,10 @@ export function ClientesBackup({ data }: { data: MiniData }) {
         },
         {
           title: 'Historial de órdenes (no anuladas)',
-          headers: ['Fecha', 'Codigo_cliente', 'Detalle', 'Total_USD', 'Tasa_BCV', 'Freq', 'Proximo_cobro'],
+          headers: ['Fecha', 'Codigo_cliente', 'Detalle', 'Total_USD', 'Tasa_BCV', 'Freq', 'Proximo_cobro', 'Estado', 'Origen', 'Nota'],
           rows: orders.filter((o) => !o.voided).map((o) => {
             const c = clients.find((x) => x.id === o.client_id)
-            return [new Date(o.created_at).toISOString(), c?.code ?? o.client_id, o.items_summary, Number(o.total_usd).toFixed(2), Number(o.bcv_rate).toFixed(2), o.freq, o.due_date]
+            return [new Date(o.created_at).toISOString(), c?.code ?? o.client_id, o.items_summary, Number(o.total_usd).toFixed(2), Number(o.bcv_rate).toFixed(2), o.freq, o.due_date, o.state ?? 'entregado', o.origin ?? 'vendedor', o.note ?? '']
           }),
         },
         {
@@ -224,6 +226,7 @@ function ClientFormModal({ data, editing, onClose, onSaved }: { data: MiniData; 
   const [gpsLng, setGpsLng] = useState<number | null>(editing?.gps_lng ?? null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<{ name: string; code: string; phone: string } | null>(null)
 
   const captureGps = () => {
     if (!navigator.geolocation) { setError('GPS no disponible en este dispositivo.'); return }
@@ -248,6 +251,10 @@ function ClientFormModal({ data, editing, onClose, onSaved }: { data: MiniData; 
       const { error: updErr } = await sb.from('mini_clients').update(base).eq('id', editing.id)
       if (updErr) { setError(updErr.message); setSaving(false); return }
       await sb.from('mini_activity').insert({ store_id: store.id, kind: 'client', summary: `Cliente actualizado: ${base.name}` })
+      setSaving(false)
+      setDone({ name: base.name, code: editing.code, phone: base.phone })
+      await onSaved()
+      return
     } else {
       // Casa principal y anexo atrás = clientes independientes, cada uno con su código
       let created = null as { code: string } | null
@@ -260,9 +267,32 @@ function ClientFormModal({ data, editing, onClose, onSaved }: { data: MiniData; 
       }
       if (!created) { setError('No se pudo generar un código único. Intenta de nuevo.'); setSaving(false); return }
       await sb.from('mini_activity').insert({ store_id: store.id, kind: 'client', summary: `Cliente nuevo: ${base.name} (${created.code})` })
+      setSaving(false)
+      setDone({ name: base.name, code: created.code, phone: base.phone })
+      await onSaved()
+      return
     }
-    setSaving(false)
-    await onSaved()
+  }
+
+  if (done) {
+    const waHref = done.phone ? waLink(done.phone, [
+      `🧾 *Tu código de consulta — ${store.name}*`,
+      `Código: *${done.code}*`,
+      `🏪 Abre tu cuenta (saldo y pendientes): ${SITE_URL}/mini/${store.slug}?c=${done.code}`,
+    ].join('\n')) : null
+    return (
+      <div role="dialog" aria-modal="true" aria-label={`QR de ${done.name}`} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center">
+        <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-emerald-500/40 bg-white p-5 text-center dark:bg-noche-800">
+          <p className="flex items-center justify-center gap-2 font-display text-sm font-extrabold uppercase tracking-widest text-emerald-600 dark:text-emerald-400"><CheckCircle2 size={18} aria-hidden /> {editing ? 'Cliente guardado' : 'Cliente creado'}</p>
+          <p className="mt-1 text-[11px] font-semibold text-noche/60 dark:text-papel/60">Entrega este QR a {done.name}: abre su cuenta con saldo y pendientes.</p>
+          <div className="mt-3 flex justify-center"><ClientQR slug={store.slug} code={done.code} size={168} /></div>
+          <div className="mt-3 flex flex-col items-center gap-2">
+            {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn-gold inline-flex !py-3"><Send size={16} aria-hidden /> Enviar por WhatsApp</a>}
+            <button type="button" onClick={onClose} className="btn-ghost !px-4 !py-3 text-xs">Cerrar</button>
+          </div>
+        </div>
+      </div>
+    )
   }
 
   return (

@@ -4,15 +4,18 @@
 // Toda la operación ocurre aquí (no en la paginita pública).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Store, Loader2, LogIn, Sparkles, ShoppingBasket, HandCoins, Users, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Store, Loader2, LogIn, Sparkles, ShoppingBasket, HandCoins, Users, CheckCircle2, AlertCircle, ScanLine, Inbox } from 'lucide-react'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { slugify, genClientCode } from '@/lib/mini/shared'
 import { NuevaOrden } from '@/components/mini/NuevaOrden'
 import { CobrosHoy } from '@/components/mini/CobrosHoy'
 import { ClientesBackup } from '@/components/mini/ClientesBackup'
+import { PedidosClientes } from '@/components/mini/PedidosClientes'
+import { ScannerModal } from '@/components/mini/ScannerModal'
+import { ClientFichaModal } from '@/components/mini/ClientFichaModal'
 import type { MiniStore, MiniProduct, MiniClient, MiniOrder, MiniPayment, MiniData } from '@/components/mini/mini-types'
 
-type Tab = 'orden' | 'cobros' | 'clientes'
+type Tab = 'orden' | 'cobros' | 'pedidos' | 'clientes'
 
 export function MiniDashboard() {
   const [sessionChecked, setSessionChecked] = useState(false)
@@ -28,6 +31,9 @@ export function MiniDashboard() {
   const [bcvStale, setBcvStale] = useState(false)
   const [tab, setTab] = useState<Tab>('orden')
   const [error, setError] = useState<string | null>(null)
+  const [scanOpen, setScanOpen] = useState(false)
+  const [fichaId, setFichaId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // ── Carga de tasa BCV (con caché en el servidor + contingencia) ──
   const loadBcv = useCallback(async () => {
@@ -72,6 +78,14 @@ export function MiniDashboard() {
     void loadAll()
   }, [loadBcv, loadAll])
 
+  const incomingCount = useMemo(() => orders.filter((o) => !o.voided && (o.state === 'por_confirmar' || o.state === 'pendiente_entrega')).length, [orders])
+
+  const openByCode = useCallback((code: string) => {
+    const found = clients.find((c) => c.code === code)
+    if (found) { setFichaId(found.id) } else { setNotice(`Código “${code}” no está entre tus clientes.`) ; window.setTimeout(() => setNotice(null), 4000) }
+    setScanOpen(false)
+  }, [clients])
+
   const data: MiniData | null = useMemo(() => (store ? {
     store, products, clients, orders, payments, bcvRate, bcvOfficialDate, bcvStale, reload: loadAll,
   } : null), [store, products, clients, orders, payments, bcvRate, bcvOfficialDate, bcvStale, loadAll])
@@ -105,7 +119,13 @@ export function MiniDashboard() {
             <p className="truncate text-[10px] font-semibold text-papel/55">Paginita pública: <a className="underline decoration-gold/50 underline-offset-2 hover:text-gold" href={`/mini/${store.slug}`} target="_blank" rel="noreferrer">nexotiendas.vercel.app/mini/{store.slug}</a></p>
           </div>
         </div>
-        <StoreStatusSelect store={store} onChanged={loadAll} />
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <div className="flex shrink-0 items-center gap-2">
+          <button type="button" onClick={() => setScanOpen(true)} title="Escanear el QR de tu cliente con la cámara" className="flex items-center gap-1.5 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2 text-[11px] font-extrabold text-gold transition hover:bg-gold/20"><ScanLine size={15} aria-hidden /> <span className="hidden min-[420px]:inline">Escanear QR</span></button>
+          <StoreStatusSelect store={store} onChanged={loadAll} />
+          </div>
+          <StoreWhatsAppEditor store={store} onChanged={loadAll} />
+        </div>
       </div>
 
       {bcvRate == null && (
@@ -119,31 +139,67 @@ export function MiniDashboard() {
         </p>
       )}
       {error && <p role="alert" className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-[11px] font-semibold text-red-600 dark:text-red-400">{error}</p>}
+      {notice && <p role="status" className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">{notice}</p>}
 
       {/* Pestañas */}
-      <div role="tablist" aria-label="Módulos de la Mini Tiendita" className="mt-4 grid grid-cols-3 gap-1 rounded-2xl border border-noche/10 bg-white p-1 dark:border-white/10 dark:bg-noche-800">
+      <div role="tablist" aria-label="Módulos de la Mini Tiendita" className="mt-4 grid grid-cols-4 gap-1 rounded-2xl border border-noche/10 bg-white p-1 dark:border-white/10 dark:bg-noche-800">
         {([
-          { id: 'orden' as Tab, label: 'Nueva Orden', sub: 'Fiado', Icon: ShoppingBasket },
-          { id: 'cobros' as Tab, label: 'Cobros', sub: 'De hoy', Icon: HandCoins },
-          { id: 'clientes' as Tab, label: 'Clientes', sub: 'Respaldo', Icon: Users },
-        ]).map(({ id, label, sub, Icon }) => (
+          { id: 'orden' as Tab, label: 'Orden', sub: 'Fiado', Icon: ShoppingBasket, badge: 0 },
+          { id: 'cobros' as Tab, label: 'Cobros', sub: 'De hoy', Icon: HandCoins, badge: 0 },
+          { id: 'pedidos' as Tab, label: 'Pedidos', sub: 'De clientes', Icon: Inbox, badge: incomingCount },
+          { id: 'clientes' as Tab, label: 'Clientes', sub: 'Respaldo', Icon: Users, badge: 0 },
+        ]).map(({ id, label, sub, Icon, badge }) => (
           <button
             key={id}
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2 font-display transition ${tab === id ? 'bg-noche text-gold shadow dark:bg-gold dark:text-noche' : 'text-noche/65 hover:text-noche dark:text-papel/65 dark:hover:text-white'}`}
+            className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 font-display transition ${tab === id ? 'bg-noche text-gold shadow dark:bg-gold dark:text-noche' : 'text-noche/65 hover:text-noche dark:text-papel/65 dark:hover:text-white'}`}
           >
-            <span className="flex items-center gap-1.5 text-[11px] font-extrabold sm:text-xs"><Icon size={15} aria-hidden /> {label}</span>
-            <span className="text-[8px] font-bold uppercase tracking-widest opacity-75">{sub}</span>
+            <span className="flex items-center gap-1 text-[10px] font-extrabold sm:text-[11px]"><Icon size={14} aria-hidden /> {label}</span>
+            <span className="text-[7px] font-bold uppercase tracking-widest opacity-75 sm:text-[8px]">{sub}</span>
+            {badge > 0 && <span aria-label={`${badge} pedidos en curso`} className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-naranja px-1 text-[9px] font-extrabold text-white">{badge > 9 ? '9+' : badge}</span>}
           </button>
         ))}
       </div>
 
       <div className="mt-4">{data && tab === 'orden' && <NuevaOrden data={data} />}</div>
       <div className="mt-4">{data && tab === 'cobros' && <CobrosHoy data={data} />}</div>
+      <div className="mt-4">{data && tab === 'pedidos' && <PedidosClientes data={data} />}</div>
       <div className="mt-4">{data && tab === 'clientes' && <ClientesBackup data={data} />}</div>
+
+      {scanOpen && <ScannerModal onDetected={openByCode} onClose={() => setScanOpen(false)} />}
+      {fichaId && data && <ClientFichaModal data={data} clientId={fichaId} onClose={() => setFichaId(null)} onChanged={loadAll} />}
     </div>
+  )
+}
+
+// ── WhatsApp del negocio (para recibir pedidos de la paginita) ───
+function StoreWhatsAppEditor({ store, onChanged }: { store: MiniStore; onChanged: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(store.whatsapp || '')
+  const [saving, setSaving] = useState(false)
+  const save = async () => {
+    const sb = getSupabaseBrowser(); if (!sb) return
+    const clean = value.trim().replace(/[^0-9+ ]/g, '').slice(0, 20)
+    setSaving(true)
+    await sb.from('mini_stores').update({ whatsapp: clean, updated_at: new Date().toISOString() }).eq('id', store.id)
+    setSaving(false); setEditing(false)
+    await onChanged()
+  }
+  if (!editing) {
+    return (
+      <button type="button" onClick={() => { setValue(store.whatsapp || ''); setEditing(true) }} className="rounded-lg px-1.5 py-0.5 text-[9px] font-bold text-papel/55 transition hover:text-gold" title="Tu número de WhatsApp para que los clientes te escriban sus pedidos">
+        {store.whatsapp ? `WhatsApp: ${store.whatsapp}` : '+ Agregar WhatsApp del negocio'}
+      </button>
+    )
+  }
+  return (
+    <span className="flex items-center gap-1">
+      <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} maxLength={20} inputMode="tel" aria-label="WhatsApp del negocio" placeholder="58…" className="w-28 rounded-lg border border-gold/40 bg-white/10 px-2 py-1 text-[10px] font-bold text-white outline-none placeholder:text-papel/40" onKeyDown={(e) => { if (e.key === 'Enter') void save(); if (e.key === 'Escape') setEditing(false) }} />
+      <button type="button" onClick={() => void save()} disabled={saving} className="rounded-lg bg-gold px-2 py-1 text-[9px] font-extrabold uppercase text-noche">{saving ? '…' : 'OK'}</button>
+      <button type="button" onClick={() => setEditing(false)} className="rounded-lg px-1.5 py-1 text-[9px] font-bold text-papel/55 hover:text-white">✕</button>
+    </span>
   )
 }
 
@@ -154,6 +210,7 @@ function CreateStoreForm({ onCreated }: { onCreated: () => Promise<void> }) {
   const [description, setDescription] = useState('')
   const [zones, setZones] = useState('')
   const [routeDays, setRouteDays] = useState('')
+  const [whatsapp, setWhatsapp] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -174,6 +231,7 @@ function CreateStoreForm({ onCreated }: { onCreated: () => Promise<void> }) {
         owner_id: user.id, slug, name: trimmed,
         tagline: tagline.trim().slice(0, 160), description: description.trim().slice(0, 320),
         zones: zones.trim().slice(0, 300), route_days: routeDays.trim().slice(0, 200),
+        whatsapp: whatsapp.trim().slice(0, 20),
         status: 'active',
       })
       if (!insErr) { await onCreated(); return }
@@ -195,6 +253,7 @@ function CreateStoreForm({ onCreated }: { onCreated: () => Promise<void> }) {
           <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={320} rows={2} placeholder="Descripción breve para tu paginita pública" className="input-base !bg-white/10 !text-white placeholder:text-papel/40" aria-label="Descripción" />
           <input value={zones} onChange={(e) => setZones(e.target.value)} maxLength={300} placeholder="Zonas o sectores que recorres (ej. El Marqués, Terrazas, Palo Verde)" className="input-base !bg-white/10 !text-white placeholder:text-papel/40" aria-label="Zonas que recorres" />
           <input value={routeDays} onChange={(e) => setRouteDays(e.target.value)} maxLength={200} placeholder="Días y horarios (ej. Lunes y jueves 9:00–13:00)" className="input-base !bg-white/10 !text-white placeholder:text-papel/40" aria-label="Días y horarios" />
+          <input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={20} inputMode="tel" placeholder="WhatsApp del negocio 58… (para recibir pedidos)" className="input-base !bg-white/10 !text-white placeholder:text-papel/40" aria-label="WhatsApp del negocio" />
           {error && <p role="alert" className="flex items-center gap-2 text-[11px] font-semibold text-red-300"><AlertCircle size={13} aria-hidden /> {error}</p>}
           <button type="submit" disabled={saving} className="btn-gold w-full" aria-busy={saving}>
             {saving ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <CheckCircle2 size={17} aria-hidden />} Crear mi Mini Tiendita

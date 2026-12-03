@@ -7,8 +7,8 @@ import Link from 'next/link'
 import { cache } from 'react'
 import { Store, MapPin, CalendarClock, ShieldCheck, Sparkles } from 'lucide-react'
 import { serviceClient } from '@/lib/supabase-admin'
-import { getBcvRate, bsFromUsd } from '@/lib/bcv'
-import { MiniConsultaBox } from '@/components/mini/MiniConsultaBox'
+import { getBcvRate } from '@/lib/bcv'
+import { MiniClientExperience } from '@/components/mini/MiniClientExperience'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +20,7 @@ const getStore = cache(async (slug: string) => {
   if (!sb) return null
   const { data } = await sb
     .from('mini_stores')
-    .select('id, slug, name, tagline, description, status, zones, route_days')
+    .select('id, slug, name, tagline, description, status, zones, route_days, whatsapp')
     .eq('slug', slug)
     .maybeSingle()
   return data ?? null
@@ -53,6 +53,7 @@ export default async function MiniStorePage({ params }: PageProps) {
     sb.from('mini_products').select('id, name, price_usd, unit').eq('store_id', store.id).eq('active', true).order('position').order('created_at'),
     getBcvRate(),
   ])
+  const publicProducts = (products ?? []).map((p) => ({ id: String(p.id), name: String(p.name), price_usd: Number(p.price_usd), unit: p.unit ? String(p.unit) : null }))
   const status = STATUS[String(store.status)] ?? STATUS.active
   const rate = bcv.rate
 
@@ -86,32 +87,16 @@ export default async function MiniStorePage({ params }: PageProps) {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-        {/* Catálogo (USD + Bs. a tasa BCV) */}
-        <section aria-labelledby="catalogo-title">
-          <div className="flex items-end justify-between gap-2">
-            <h2 id="catalogo-title" className="font-display text-xs font-extrabold uppercase tracking-[0.25em] text-papel/60">Catálogo</h2>
-            {rate != null && <p className="text-[9px] font-semibold uppercase tracking-widest text-papel/45">Bs. a tasa BCV {bcv.officialDate ?? ''}{bcv.stale ? ' · respaldo' : ''}</p>}
-          </div>
-          {products && products.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-              {products.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-white">{p.name}</span>
-                    {p.unit && <span className="block text-[9px] font-semibold text-papel/50">por {p.unit}</span>}
-                    <span className="block text-[9px] font-semibold text-papel/45">{bsFromUsd(Number(p.price_usd), rate)}</span>
-                  </span>
-                  <span className="shrink-0 font-display text-base font-extrabold text-gold">${Number(p.price_usd).toFixed(2)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-3 rounded-2xl border border-dashed border-white/15 px-4 py-5 text-center text-[11px] text-papel/55">El vendedor aún no publicó productos. Pregunta por la ruta, ¡o consulta tu cuenta abajo!</p>
-          )}
-        </section>
-
-        {/* Portal de consulta por código */}
-        <MiniConsultaBox />
+        {/* Catálogo con "arma tu pedido" + portal de consulta por código */}
+        <MiniClientExperience
+          slug={String(store.slug)}
+          storeName={String(store.name)}
+          whatsapp={String((store as Record<string, unknown>).whatsapp ?? '')}
+          products={publicProducts}
+          rate={rate}
+          officialDate={bcv.officialDate ?? null}
+          stale={Boolean(bcv.stale)}
+        />
 
         <p className="flex items-center justify-center gap-1.5 text-center text-[9px] font-semibold uppercase tracking-widest text-papel/35">
           <ShieldCheck size={11} aria-hidden /> Mini Tiendita verificada dentro de <Link href="/" className="underline decoration-gold/40 underline-offset-2 hover:text-gold">Nexo Tiendas</Link> · el fiado es acuerdo entre vendedor y cliente

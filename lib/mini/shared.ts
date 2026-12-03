@@ -93,3 +93,27 @@ export const ACCOUNT_LABEL: Record<AccountState, string> = {
 
 export const fmtBcv = (rate: number | null): string =>
   rate == null ? 'Tasa BCV no disponible' : `Bs. ${rate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} por $1 (BCV)`
+
+/** Enlace de la paginita con el código del cliente prellenado (contenido del QR). */
+export const miniClientLink = (siteUrl: string, slug: string, code: string): string =>
+  `${siteUrl}/mini/${slug}?c=${encodeURIComponent(code)}`
+
+export const ORDER_STATE_LABEL: Record<string, string> = {
+  por_confirmar: 'Por confirmar',
+  pendiente_entrega: 'Pendiente de entrega',
+  entregado: 'Entregado',
+  cancelado: 'Cancelado',
+}
+
+/** Mensaje prellenado para "Pedir por WhatsApp" desde la paginita. */
+export function waOrderText(storeName: string, items: { name: string; qty: number }[], totalUsd: number, code: string, clientName: string, note?: string): string {
+  const lines = [
+    `🧺 *Pedido para ${storeName}*`,
+    ...items.map((i) => `• ${i.qty}× ${i.name}`),
+    `💰 Total: $${totalUsd.toFixed(2)}`,
+    `🙋 Cliente: ${clientName}`,
+    `🧾 Código: *${code}*`,
+  ]
+  if (note && note.trim()) lines.push(`📝 Nota: ${note.trim()}`)
+  return lines.join('\n')
+}

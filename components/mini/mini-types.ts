@@ -2,7 +2,7 @@
 export type MiniStoreStatus = 'active' | 'en_ruta' | 'paused'
 export interface MiniStore {
   id: string; slug: string; name: string; tagline: string; description: string
-  status: MiniStoreStatus; zones: string; route_days: string
+  status: MiniStoreStatus; zones: string; route_days: string; whatsapp: string
 }
 export interface MiniProduct {
   id: string; name: string; price_usd: number; unit: string; active: boolean; position: number
@@ -13,10 +13,13 @@ export interface MiniClient {
   zone: string; credit_limit_usd: number | null; next_due: string | null; created_at: string
 }
 export interface MiniOrderItem { name: string; qty: number; unitPrice: number; amount: number }
+export type MiniOrderState = 'por_confirmar' | 'pendiente_entrega' | 'entregado' | 'cancelado'
+export type MiniOrderOrigin = 'vendedor' | 'cliente'
 export interface MiniOrder {
   id: string; client_id: string; store_id: string
   items: MiniOrderItem[]; items_summary: string
   total_usd: number; bcv_rate: number; freq: string; due_date: string
+  state: MiniOrderState; origin: MiniOrderOrigin; note: string
   voided: boolean; voided_at?: string | null; void_reason?: string
   created_at: string
 }
