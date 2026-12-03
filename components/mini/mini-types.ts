@@ -4,15 +4,17 @@ export interface MiniStore {
   id: string; slug: string; name: string; tagline: string; description: string
   status: MiniStoreStatus; zones: string; route_days: string; whatsapp: string
 }
+export type MiniProductKind = 'rotacion_rapida' | 'consumo' | 'alto_valor_hogar'
 export interface MiniProduct {
   id: string; name: string; price_usd: number; unit: string; active: boolean; position: number
+  product_kind: MiniProductKind; stock_qty: number | null
 }
 export interface MiniClient {
   id: string; code: string; name: string; alias: string; phone: string
   gps_lat: number | null; gps_lng: number | null; address_ref: string
   zone: string; credit_limit_usd: number | null; next_due: string | null; created_at: string
 }
-export interface MiniOrderItem { name: string; qty: number; unitPrice: number; amount: number }
+export interface MiniOrderItem { name: string; qty: number; unitPrice: number; amount: number; product_id?: string }
 export type MiniOrderState = 'por_confirmar' | 'pendiente_entrega' | 'entregado' | 'cancelado'
 export type MiniOrderOrigin = 'vendedor' | 'cliente'
 export interface MiniOrder {
@@ -29,7 +31,7 @@ export interface MiniPayment {
   voided: boolean; voided_at?: string | null; void_reason?: string
   created_at: string
 }
-export interface MiniActivity { id: string; kind: string; summary: string; created_at: string }
+export interface MiniActivity { id: string; kind: string; summary: string; created_at: string; client_id?: string | null }
 
 export interface MiniData {
   store: MiniStore

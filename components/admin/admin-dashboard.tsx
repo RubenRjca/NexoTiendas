@@ -17,6 +17,7 @@ import { StoreMonogram } from '@/components/store-monogram'
 import { SERVICE_MODE_LABEL, ALL_SERVICE_MODES } from '@/lib/opening-hours'
 import type { CategoryId, Plan, ServiceMode, Store, OpeningBlock } from '@/types'
 import { MiniBackupButton } from '@/components/admin/mini-backup-button'
+import { ErrorReportsPanel } from '@/components/admin/error-reports-panel'
 
 type Backend = 'supabase' | 'memory'
 type ModalState = { mode: 'closed' } | { mode: 'edit'; store: Store } | { mode: 'new' }
@@ -287,6 +288,9 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
       {/* v4: Cupones digitales y pagos de planes */}
       <CouponsManager stores={stores} />
       <PaymentsManager />
+
+      {/* Reportes de fallas globales + exportador para análisis IA */}
+      <ErrorReportsPanel />
 
       {modal.mode !== 'closed' && (
         <StoreFormModal

@@ -7,6 +7,10 @@ import { getSupabaseBrowser } from '@/lib/supabase'
 import { SITE_URL } from '@/lib/constants'
 import { genClientCode, clientBalance, fmtUsd, fmtBs, waLink, todayISO, addDaysISO, FREQ_DAYS, fmtDateTime } from '@/lib/mini/shared'
 import { ClientQR } from '@/components/mini/ClientQR'
+import { ShieldAlert } from 'lucide-react'
+import { isHighRisk } from '@/lib/mini/shared'
+import { clientMoraDays, fetchProrrogasSinAbono, lastPaymentAtOf } from '@/lib/mini/risk'
+import { decrementStock } from '@/components/mini/stock'
 import type { MiniData, MiniOrderItem } from '@/components/mini/mini-types'
 
 interface QuickClient {
@@ -31,6 +35,8 @@ export function NuevaOrden({ data }: { data: MiniData }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState<{ clientName: string; clientCode: string; clientPhone: string; summary: string; totalUsd: number; dueDate: string } | null>(null)
+  const [prorrogas, setProrrogas] = useState(0)
+  const [riskAck, setRiskAck] = useState(false)
   const [draftRestored, setDraftRestored] = useState(false)
   const draftKey = `mini:draft-order-v1:${store.id}`
 
@@ -80,6 +86,22 @@ export function NuevaOrden({ data }: { data: MiniData }) {
     return map
   }, [clients, orders, payments])
 
+  const selectedBalance = balances.get(clientId) ?? 0
+  const moraDays = clientId ? clientMoraDays(orders, clientId) : 0
+  const highRisk = Boolean(clientId) && isHighRisk(moraDays, prorrogas)
+
+  useEffect(() => {
+    setRiskAck(false)
+    const sb = getSupabaseBrowser()
+    if (!sb || !clientId) { setProrrogas(0); return }
+    let cancelled = false
+    fetchProrrogasSinAbono(sb, store.id, clientId, lastPaymentAtOf(payments, clientId))
+      .then((n) => { if (!cancelled) setProrrogas(n) })
+      .catch(() => { /* sin dato: no bloquear */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientId, payments, store.id])
+
   const filteredClients = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) return clients.slice(0, 8)
@@ -92,7 +114,7 @@ export function NuevaOrden({ data }: { data: MiniData }) {
     const items: MiniOrderItem[] = []
     for (const p of products) {
       const qty = quantities[p.id] ?? 0
-      if (qty > 0) items.push({ name: p.name, qty, unitPrice: Number(p.price_usd), amount: Math.round(qty * Number(p.price_usd) * 100) / 100 })
+      if (qty > 0) items.push({ name: p.name, qty, unitPrice: Number(p.price_usd), amount: Math.round(qty * Number(p.price_usd) * 100) / 100, product_id: p.id })
     }
     for (const m of manualItems) {
       const amount = Number(m.amount)
@@ -119,7 +141,7 @@ export function NuevaOrden({ data }: { data: MiniData }) {
     )
   }
 
-  const canSave = (quickMode ? quick.name.trim().length >= 2 : Boolean(clientId)) && total > 0 && !saving
+  const canSave = (quickMode ? quick.name.trim().length >= 2 : Boolean(clientId)) && total > 0 && !saving && (!highRisk || riskAck)
 
   const save = async () => {
     setError(null)
@@ -164,6 +186,10 @@ export function NuevaOrden({ data }: { data: MiniData }) {
       })
       if (orderErr) throw new Error(orderErr.message)
 
+      await decrementStock(sb, store.id, orderItems).catch(() => undefined)
+      if (highRisk && riskAck) {
+        await sb.from('mini_activity').insert({ store_id: store.id, client_id: cid, kind: 'excepcion_riesgo', summary: `Excepción de riesgo autorizada en Nueva Orden para ${clientName} (${moraDays}d mora · ${prorrogas} prórroga(s) sin abonar) · nueva fiado ${fmtUsd(total)}` })
+      }
       await sb.from('mini_clients').update({ next_due: dueDate }).eq('id', cid)
       await sb.from('mini_activity').insert({ store_id: store.id, kind: 'order', summary: `Orden ${fmtUsd(total)} a ${clientName} · cobro ${dueDate}` })
 
@@ -330,6 +356,26 @@ export function NuevaOrden({ data }: { data: MiniData }) {
         <label className="mt-2 block text-[10px] font-bold uppercase tracking-widest text-noche/50 dark:text-papel/50" htmlFor="due-date">Próxima fecha de cobro</label>
         <input id="due-date" type="date" value={dueDate} min={todayISO()} onChange={(e) => { setDueDate(e.target.value); setFreq('fecha_exacta') }} className="input-base mt-1" />
       </section>
+
+      {/* ── Aviso de saldo pendiente (no bloqueante) ── */}
+      {!quickMode && clientId && selectedBalance > 0 && (
+        <section role="status" aria-label="Saldo pendiente" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+          <p className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 dark:text-amber-300">⚠ Cliente con saldo pendiente</p>
+          <p className="mt-1 text-[11px] font-semibold leading-snug text-amber-800 dark:text-amber-200">Saldo actual <b>{fmtUsd(selectedBalance)}</b> + esta orden <b>{fmtUsd(total)}</b> = <b>{fmtUsd(selectedBalance + total)}</b> en fiado{bcvRate != null ? <> ≈ <b>{fmtBs(selectedBalance + total, bcvRate)}</b> (BCV)</> : null}. No hay bloqueo: decides tú como vendedor.</p>
+        </section>
+      )}
+
+      {/* ── Alerta de riesgo / mora (exige excepción explícita) ── */}
+      {!quickMode && clientId && highRisk && (
+        <section role="alert" aria-label="Riesgo de cartera" className="rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3">
+          <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-widest text-red-600 dark:text-red-400"><ShieldAlert size={13} aria-hidden /> Riesgo / mora acumulada</p>
+          <p className="mt-1 text-[10px] leading-snug text-red-700 dark:text-red-300">Este cliente {moraDays > 0 ? <>acumula <b>{moraDays} días de mora</b></> : null}{moraDays > 0 && prorrogas > 0 ? ' y ' : null}{prorrogas > 0 ? <><b>{prorrogas} prórroga(s) sin abonar</b></> : null}. Recomendado: un abono real antes de fiar más. Si decides continuar, confírmalo abajo:</p>
+          <label className="mt-2 flex cursor-pointer items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/5 px-3 py-2 text-[10px] font-bold text-red-700 dark:text-red-300">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-red-600" checked={riskAck} onChange={(e) => setRiskAck(e.target.checked)} />
+            Autorizo esta excepción bajo mi responsabilidad (queda registrada en auditoría)
+          </label>
+        </section>
+      )}
 
       {/* ── Total + Guardar ── */}
       <section className="rounded-2xl border border-gold/40 bg-noche p-4 text-papel" aria-label="Total y guardar">

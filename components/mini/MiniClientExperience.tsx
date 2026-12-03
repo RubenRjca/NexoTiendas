@@ -10,9 +10,10 @@ import {
 } from 'lucide-react'
 import { fmtUsd, fmtBs, fmtDateTime, fmtDate, ACCOUNT_LABEL, ORDER_STATE_LABEL, waOrderText, waLink, type AccountState } from '@/lib/mini/shared'
 import { ClientQR } from '@/components/mini/ClientQR'
+import { ReportarFallaButton } from '@/components/ReportarFalla'
 import { loadAccountCache, saveAccountCache, clearAccountCache, type CachedAccount } from '@/lib/mini/client-cache'
 
-export interface StorefrontProduct { id: string; name: string; price_usd: number; unit: string | null }
+export interface StorefrontProduct { id: string; name: string; price_usd: number; unit: string | null; stock_qty: number | null }
 
 interface TimelineEntry { type: 'compra' | 'pago'; at: string; label: string; amount_usd: number; bcv_rate: number; due_date: string | null }
 interface PendingOrder { id: string; state: string; items_summary: string; total_usd: number; note: string; created_at: string; due_date: string }
@@ -110,7 +111,11 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
   const cartTotal = useMemo(() => Math.round(cartItems.reduce((s, i) => s + i.qty * i.price_usd, 0) * 100) / 100, [cartItems])
   const cartCount = cartItems.reduce((s, i) => s + i.qty, 0)
 
-  const bump = (id: string, delta: number) => setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + delta) }))
+  const bump = (id: string, delta: number) => {
+    const target = products.find((p) => p.id === id)
+    if (target?.stock_qty === 0) return
+    setCart((c) => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + delta) }))
+  }
 
   const sendWebOrder = async () => {
     if (!linkedCode || cartItems.length === 0 || sendState === 'sending') return
@@ -146,20 +151,24 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
           <ul className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
             {products.map((p) => {
               const qty = cart[p.id] ?? 0
+              const agotado = p.stock_qty === 0
               return (
-                <li key={p.id} className="rounded-2xl border border-white/10 bg-white/5 p-3">
+                <li key={p.id} className={`rounded-2xl border p-3 ${agotado ? 'border-white/5 bg-white/[0.02] opacity-60' : 'border-white/10 bg-white/5'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0">
                       <span className="block truncate text-xs font-bold text-white">{p.name}</span>
                       {p.unit && <span className="block text-[9px] font-semibold text-papel/50">por {p.unit}</span>}
                       <span className="block text-[9px] font-semibold text-papel/45">{rate != null ? fmtBs(p.price_usd, rate) : 'Bs. —'}</span>
                     </span>
-                    <span className="shrink-0 font-display text-base font-extrabold text-gold">${Number(p.price_usd).toFixed(2)}</span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-display text-base font-extrabold text-gold">${Number(p.price_usd).toFixed(2)}</span>
+                      {agotado && <span className="mt-0.5 inline-block rounded-full border border-red-400/50 bg-red-500/10 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-widest text-red-300">Agotado</span>}
+                    </span>
                   </div>
                   <div className="mt-2 flex items-center justify-end gap-2 border-t border-white/5 pt-2">
-                    <button type="button" aria-label="Quitar uno" onClick={() => bump(p.id, -1)} disabled={qty === 0} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-papel transition enabled:hover:border-gold disabled:opacity-25"><Minus size={14} aria-hidden /></button>
+                    <button type="button" aria-label="Quitar uno" onClick={() => bump(p.id, -1)} disabled={qty === 0 || agotado} className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-papel transition enabled:hover:border-gold disabled:opacity-25"><Minus size={14} aria-hidden /></button>
                     <span aria-live="polite" className="w-6 text-center font-display text-sm font-extrabold text-white">{qty}</span>
-                    <button type="button" aria-label="Agregar uno al pedido" onClick={() => bump(p.id, 1)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-noche transition hover:opacity-90"><Plus size={14} aria-hidden /></button>
+                    <button type="button" aria-label="Agregar uno al pedido" onClick={() => bump(p.id, 1)} disabled={agotado} className="flex h-8 w-8 items-center justify-center rounded-lg bg-gold text-noche transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-30"><Plus size={14} aria-hidden /></button>
                   </div>
                 </li>
               )
@@ -335,6 +344,9 @@ export function MiniClientExperience({ slug, storeName, whatsapp, products, rate
             <button type="button" onClick={forgetDevice} className="mx-auto mt-2 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-papel/35 transition hover:text-red-300"><Trash2 size={11} aria-hidden /> Olvidar mis datos en este dispositivo</button>
           </>
         )}
+        <div className="mt-4 flex justify-center border-t border-white/10 pt-3">
+          <ReportarFallaButton role="cliente_mini" identifier={linkedCode ?? ''} variant="chip" />
+        </div>
         {result && result.pending_orders.length === 0 && (
           <p className="mt-2 flex items-center justify-center gap-1.5 text-[9px] font-semibold text-emerald-400/80"><BadgeCheck size={11} aria-hidden /> Sin pedidos pendientes por ahora</p>
         )}

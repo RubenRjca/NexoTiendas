@@ -4,18 +4,20 @@
 // Toda la operación ocurre aquí (no en la paginita pública).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Store, Loader2, LogIn, Sparkles, ShoppingBasket, HandCoins, Users, CheckCircle2, AlertCircle, ScanLine, Inbox } from 'lucide-react'
+import { Store, Loader2, LogIn, Sparkles, ShoppingBasket, HandCoins, Users, CheckCircle2, AlertCircle, ScanLine, Inbox, Truck } from 'lucide-react'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { slugify, genClientCode } from '@/lib/mini/shared'
 import { NuevaOrden } from '@/components/mini/NuevaOrden'
 import { CobrosHoy } from '@/components/mini/CobrosHoy'
 import { ClientesBackup } from '@/components/mini/ClientesBackup'
 import { PedidosClientes } from '@/components/mini/PedidosClientes'
+import { InventarioRuta } from '@/components/mini/InventarioRuta'
+import { ReportarFallaButton } from '@/components/ReportarFalla'
 import { ScannerModal } from '@/components/mini/ScannerModal'
 import { ClientFichaModal } from '@/components/mini/ClientFichaModal'
 import type { MiniStore, MiniProduct, MiniClient, MiniOrder, MiniPayment, MiniData } from '@/components/mini/mini-types'
 
-type Tab = 'orden' | 'cobros' | 'pedidos' | 'clientes'
+type Tab = 'orden' | 'cobros' | 'pedidos' | 'clientes' | 'inventario'
 
 export function MiniDashboard() {
   const [sessionChecked, setSessionChecked] = useState(false)
@@ -142,12 +144,13 @@ export function MiniDashboard() {
       {notice && <p role="status" className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">{notice}</p>}
 
       {/* Pestañas */}
-      <div role="tablist" aria-label="Módulos de la Mini Tiendita" className="mt-4 grid grid-cols-4 gap-1 rounded-2xl border border-noche/10 bg-white p-1 dark:border-white/10 dark:bg-noche-800">
+      <div role="tablist" aria-label="Módulos de la Mini Tiendita" className="mt-4 grid grid-cols-5 gap-1 rounded-2xl border border-noche/10 bg-white p-1 dark:border-white/10 dark:bg-noche-800">
         {([
           { id: 'orden' as Tab, label: 'Orden', sub: 'Fiado', Icon: ShoppingBasket, badge: 0 },
           { id: 'cobros' as Tab, label: 'Cobros', sub: 'De hoy', Icon: HandCoins, badge: 0 },
           { id: 'pedidos' as Tab, label: 'Pedidos', sub: 'De clientes', Icon: Inbox, badge: incomingCount },
           { id: 'clientes' as Tab, label: 'Clientes', sub: 'Respaldo', Icon: Users, badge: 0 },
+          { id: 'inventario' as Tab, label: 'Stock', sub: 'Ruta', Icon: Truck, badge: 0 },
         ]).map(({ id, label, sub, Icon, badge }) => (
           <button
             key={id}
@@ -167,6 +170,11 @@ export function MiniDashboard() {
       <div className="mt-4">{data && tab === 'cobros' && <CobrosHoy data={data} />}</div>
       <div className="mt-4">{data && tab === 'pedidos' && <PedidosClientes data={data} />}</div>
       <div className="mt-4">{data && tab === 'clientes' && <ClientesBackup data={data} />}</div>
+      <div className="mt-4">{data && tab === 'inventario' && <InventarioRuta data={data} />}</div>
+
+      <div className="mt-6 flex justify-center border-t border-noche/10 pt-4 dark:border-white/10">
+        <ReportarFallaButton role="vendedor" identifier={store.name} link="/mini" />
+      </div>
 
       {scanOpen && <ScannerModal onDetected={openByCode} onClose={() => setScanOpen(false)} />}
       {fichaId && data && <ClientFichaModal data={data} clientId={fichaId} onClose={() => setFichaId(null)} onChanged={loadAll} />}

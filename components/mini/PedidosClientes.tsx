@@ -9,6 +9,7 @@ import { Inbox, MapPin, MessageCircle, QrCode, Truck, CheckCircle2, Loader2, Ale
 import { getSupabaseBrowser } from '@/lib/supabase'
 import { clientBalance, fmtUsd, fmtBs, waLink, fmtDateTime } from '@/lib/mini/shared'
 import { confirmOrder, confirmDelivery, cancelOrder } from '@/components/mini/entrega'
+import { decrementStock } from '@/components/mini/stock'
 import { ClientFichaModal } from '@/components/mini/ClientFichaModal'
 import { PaymentModal } from '@/components/mini/PaymentModal'
 import type { MiniData } from '@/components/mini/mini-types'
@@ -92,8 +93,8 @@ export function PedidosClientes({ data }: { data: MiniData }) {
                   </>
                 ) : (
                   <>
-                    <button type="button" disabled={busy} onClick={() => void act(o.id, async () => { const sb = getSupabaseBrowser(); if (!sb) return; await confirmDelivery(sb, store.id, o.id, client?.name ?? 'cliente', Number(o.total_usd)); await reload() })} className="flex items-center gap-1.5 rounded-xl bg-noche px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-gold transition hover:opacity-90 disabled:opacity-60 dark:bg-gold dark:text-noche">{busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Truck size={13} aria-hidden />} Entregar (fiado)</button>
-                    <button type="button" disabled={busy} onClick={() => void act(o.id, async () => { const sb = getSupabaseBrowser(); if (!sb) return; await confirmDelivery(sb, store.id, o.id, client?.name ?? 'cliente', Number(o.total_usd)); await reload(); setCobraClientId(o.client_id) })} className="flex items-center gap-1.5 rounded-xl border border-gold/50 px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-naranja transition hover:bg-gold/10 disabled:opacity-60 dark:text-gold">{busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <HandCoins size={13} aria-hidden />} Entregar y cobrar</button>
+                    <button type="button" disabled={busy} onClick={() => void act(o.id, async () => { const sb = getSupabaseBrowser(); if (!sb) return; await confirmDelivery(sb, store.id, o.id, client?.name ?? 'cliente', Number(o.total_usd)); await decrementStock(sb, store.id, o.items).catch(() => undefined); await reload() })} className="flex items-center gap-1.5 rounded-xl bg-noche px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-gold transition hover:opacity-90 disabled:opacity-60 dark:bg-gold dark:text-noche">{busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Truck size={13} aria-hidden />} Entregar (fiado)</button>
+                    <button type="button" disabled={busy} onClick={() => void act(o.id, async () => { const sb = getSupabaseBrowser(); if (!sb) return; await confirmDelivery(sb, store.id, o.id, client?.name ?? 'cliente', Number(o.total_usd)); await decrementStock(sb, store.id, o.items).catch(() => undefined); await reload(); setCobraClientId(o.client_id) })} className="flex items-center gap-1.5 rounded-xl border border-gold/50 px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider text-naranja transition hover:bg-gold/10 disabled:opacity-60 dark:text-gold">{busy ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <HandCoins size={13} aria-hidden />} Entregar y cobrar</button>
                   </>
                 )}
               </div>

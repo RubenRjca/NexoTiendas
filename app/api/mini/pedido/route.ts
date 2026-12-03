@@ -48,12 +48,15 @@ export async function POST(request: NextRequest) {
   if (!cli) return NextResponse.json({ ok: false, error: 'Código no encontrado en esta tienda. Revisa con tu vendedor.' }, { status: 404 })
 
   const ids = [...new Set(clean.map((i) => i.productId))]
-  const { data: products } = await client.from('mini_products').select('id, name, price_usd, unit').in('id', ids).eq('store_id', store.id).eq('active', true)
-  const priceMap = new Map((products ?? []).map((p) => [String(p.id), { name: String(p.name), price: Number(p.price_usd) }]))
+  const { data: products } = await client.from('mini_products').select('id, name, price_usd, unit, stock_qty').in('id', ids).eq('store_id', store.id).eq('active', true)
+  const priceMap = new Map((products ?? []).map((p) => [String(p.id), { name: String(p.name), price: Number(p.price_usd), stock: p.stock_qty == null ? null : Number(p.stock_qty) }]))
+
+  const agotados = clean.filter((i) => priceMap.get(i.productId)?.stock === 0).map((i) => priceMap.get(i.productId)?.name)
+  if (agotados.length > 0) return NextResponse.json({ ok: false, error: `Agotado: ${[...new Set(agotados)].join(', ')}. Quita esos productos e intenta de nuevo.` }, { status: 409 })
 
   const items = clean
-    .map((i) => { const p = priceMap.get(i.productId); return p ? { name: p.name, qty: i.qty, unitPrice: p.price, amount: round2(i.qty * p.price) } : null })
-    .filter((x): x is { name: string; qty: number; unitPrice: number; amount: number } => x !== null)
+    .map((i) => { const p = priceMap.get(i.productId); return p ? { name: p.name, qty: i.qty, unitPrice: p.price, amount: round2(i.qty * p.price), product_id: i.productId } : null })
+    .filter((x): x is { name: string; qty: number; unitPrice: number; amount: number; product_id: string } => x !== null)
   if (items.length === 0) return NextResponse.json({ ok: false, error: 'Los productos ya no están disponibles. Actualiza el catálogo.' }, { status: 422 })
 
   const total = round2(items.reduce((s, i) => s + i.amount, 0))

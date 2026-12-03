@@ -6,11 +6,14 @@ import { getSupabaseBrowser } from '@/lib/supabase'
 import { SITE_URL } from '@/lib/constants'
 import { clientBalance, accountState, fmtUsd, fmtBs, waLink, todayISO, diffDays, fmtDate } from '@/lib/mini/shared'
 import { PaymentModal } from '@/components/mini/PaymentModal'
+import { PosponerCobroModal } from '@/components/mini/PosponerCobroModal'
+import { restockItems } from '@/components/mini/stock'
 import type { MiniData, MiniClient } from '@/components/mini/mini-types'
 
 export function CobrosHoy({ data }: { data: MiniData }) {
   const { store, clients, orders, payments, bcvRate, reload } = data
   const [payTarget, setPayTarget] = useState<MiniClient | null>(null)
+  const [posponerTarget, setPosponerTarget] = useState<MiniClient | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,12 +57,17 @@ export function CobrosHoy({ data }: { data: MiniData }) {
       .filter(Boolean) as { kind: 'orden' | 'pago'; at: string; id: string; label: string }[]
     const latest = candidates.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0]
     if (!latest) { setError(`${c.name}: no hay movimientos para anular.`); return }
+    const voidedOrder = latest.kind === 'orden' ? orders.find((o) => o.id === latest.id) : null
     if (!window.confirm(`¿Anular el último movimiento de ${c.name}?\n\n${latest.label}\n\nQuedará registrado en la auditoría (no se borra el historial).`)) return
     setBusyId(c.id); setError(null)
     const table = latest.kind === 'orden' ? 'mini_orders' : 'mini_payments'
     const { error: updErr } = await sb.from(table).update({ voided: true, voided_at: new Date().toISOString(), void_reason: 'Anulación manual desde /mini' }).eq('id', latest.id)
     if (updErr) { setError(updErr.message); setBusyId(null); return }
-    await sb.from('mini_activity').insert({ store_id: store.id, kind: 'void', summary: `Anulada ${latest.label} de ${c.name}` })
+    if (voidedOrder && Array.isArray(voidedOrder.items)) {
+      const restocked = await restockItems(sb, store.id, voidedOrder.items).catch(() => false)
+      if (restocked) await sb.from('mini_activity').insert({ store_id: store.id, client_id: c.id, kind: 'inventory', summary: `Reposición automática por anulación de ${c.name}` })
+    }
+    await sb.from('mini_activity').insert({ store_id: store.id, client_id: c.id, kind: 'void', summary: `Anulada ${latest.label} de ${c.name}` })
     await reload()
     setBusyId(null)
   }
@@ -106,6 +114,7 @@ export function CobrosHoy({ data }: { data: MiniData }) {
               {client.phone && (
                 <a href={waLink(client.phone, reminderText(client, saldo))} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"><Send size={13} aria-hidden /> Avisar por WhatsApp</a>
               )}
+              <button type="button" onClick={() => setPosponerTarget(client)} className="flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-700 transition hover:bg-amber-500/20 dark:text-amber-300" title="Posponer el cobro (+3/+5/+7 días o fecha exacta)"><CalendarClock size={13} aria-hidden /> Posponer</button>
               <button type="button" onClick={() => setPayTarget(client)} className="flex items-center gap-1.5 rounded-xl bg-noche px-3 py-2 text-[11px] font-bold text-gold transition hover:opacity-90 dark:bg-gold dark:text-noche"><HandCoins size={13} aria-hidden /> Registrar pago</button>
               <button type="button" onClick={() => void voidLastMovement(client)} disabled={busyId === client.id} className="flex items-center gap-1.5 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche/60 transition hover:text-red-500 dark:border-white/15 dark:text-papel/60" title="Anular el último movimiento de este cliente (con auditoría)">
                 {busyId === client.id ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Undo2 size={13} aria-hidden />} Anular último
@@ -128,6 +137,8 @@ export function CobrosHoy({ data }: { data: MiniData }) {
           </ul>
         </details>
       )}
+
+      {posponerTarget && <PosponerCobroModal data={data} clientId={posponerTarget.id} onClose={() => setPosponerTarget(null)} onDone={async () => { setPosponerTarget(null); await reload() }} />}
 
       {payTarget && (
         <PaymentModal

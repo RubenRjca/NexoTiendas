@@ -98,6 +98,17 @@ export const fmtBcv = (rate: number | null): string =>
 export const miniClientLink = (siteUrl: string, slug: string, code: string): string =>
   `${siteUrl}/mini/${slug}?c=${encodeURIComponent(code)}`
 
+export const PRODUCT_KIND_LABEL: Record<string, string> = {
+  rotacion_rapida: 'Rotación rápida',
+  consumo: 'Consumo',
+  alto_valor_hogar: 'Alto valor / Hogar',
+}
+
+/** ¿El cliente está en zona de riesgo (mora o prórrogas acumuladas sin abonar)? */
+export function isHighRisk(moraDays: number, prorrogasSinAbono: number): boolean {
+  return moraDays >= 7 || prorrogasSinAbono >= 2
+}
+
 export const ORDER_STATE_LABEL: Record<string, string> = {
   por_confirmar: 'Por confirmar',
   pendiente_entrega: 'Pendiente de entrega',

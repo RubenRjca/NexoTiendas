@@ -50,10 +50,10 @@ export default async function MiniStorePage({ params }: PageProps) {
   if (!store) notFound()
 
   const [{ data: products }, bcv] = await Promise.all([
-    sb.from('mini_products').select('id, name, price_usd, unit').eq('store_id', store.id).eq('active', true).order('position').order('created_at'),
+    sb.from('mini_products').select('id, name, price_usd, unit, stock_qty').eq('store_id', store.id).eq('active', true).order('position').order('created_at'),
     getBcvRate(),
   ])
-  const publicProducts = (products ?? []).map((p) => ({ id: String(p.id), name: String(p.name), price_usd: Number(p.price_usd), unit: p.unit ? String(p.unit) : null }))
+  const publicProducts = (products ?? []).map((p) => ({ id: String(p.id), name: String(p.name), price_usd: Number(p.price_usd), unit: p.unit ? String(p.unit) : null, stock_qty: p.stock_qty == null ? null : Number(p.stock_qty) }))
   const status = STATUS[String(store.status)] ?? STATUS.active
   const rate = bcv.rate
 

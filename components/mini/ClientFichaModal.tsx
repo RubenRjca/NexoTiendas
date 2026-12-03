@@ -4,11 +4,13 @@
 // con confirmación rápida de entrega (fiado o cobro inmediato).
 import { useMemo, useState } from 'react'
 import {
-  X, MessageCircle, MapPin, QrCode, HandCoins, Truck, CheckCircle2, AlertTriangle, Loader2, Wallet, CalendarClock,
+  X, MessageCircle, MapPin, QrCode, HandCoins, Truck, CheckCircle2, AlertTriangle, Loader2, Wallet, CalendarClock, AlarmClock,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
 import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, fmtBs, waLink, fmtDate, fmtDateTime } from '@/lib/mini/shared'
 import { confirmDelivery } from '@/components/mini/entrega'
+import { decrementStock } from '@/components/mini/stock'
+import { PosponerCobroModal } from '@/components/mini/PosponerCobroModal'
 import { PaymentModal } from '@/components/mini/PaymentModal'
 import { ClientQR } from '@/components/mini/ClientQR'
 import type { MiniData } from '@/components/mini/mini-types'
@@ -17,6 +19,7 @@ export function ClientFichaModal({ data, clientId, onClose, onChanged, initialSh
   const { store, clients, orders, payments, bcvRate } = data
   const [showQR, setShowQR] = useState(initialShowQR)
   const [payOpen, setPayOpen] = useState(false)
+  const [posponerOpen, setPosponerOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -48,6 +51,7 @@ export function ClientFichaModal({ data, clientId, onClose, onChanged, initialSh
     setBusy(true); setError(null)
     try {
       await confirmDelivery(sb, store.id, pendingOrder.id, client.name, Number(pendingOrder.total_usd))
+      await decrementStock(sb, store.id, pendingOrder.items).catch(() => undefined)
       await onChanged()
       if (collect) setPayOpen(true)
       else setBusy(false)
@@ -102,7 +106,7 @@ export function ClientFichaModal({ data, clientId, onClose, onChanged, initialSh
           {error && <p role="alert" className="mt-2 flex items-start gap-2 text-[11px] font-semibold text-red-600 dark:text-red-400"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
 
           {/* Acciones rápidas */}
-          <div className="mt-3 grid grid-cols-4 gap-1.5">
+          <div className="mt-3 grid grid-cols-5 gap-1.5">
             {client.phone
               ? <a href={waLink(client.phone, `¡Hola ${client.alias || client.name}! 👋 Te saluda *${store.name}*.`)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-2 py-2.5 text-emerald-700 dark:text-emerald-300"><MessageCircle size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">WhatsApp</span></a>
               : <span className="flex flex-col items-center gap-1 rounded-2xl border border-noche/10 px-2 py-2.5 text-noche/30 dark:border-white/10 dark:text-papel/30"><MessageCircle size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">Sin tel.</span></span>}
@@ -111,6 +115,7 @@ export function ClientFichaModal({ data, clientId, onClose, onChanged, initialSh
               : <span className="flex flex-col items-center gap-1 rounded-2xl border border-noche/10 px-2 py-2.5 text-noche/30 dark:border-white/10 dark:text-papel/30"><MapPin size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">Sin GPS</span></span>}
             <button type="button" onClick={() => setShowQR((v) => !v)} aria-pressed={showQR} className={`flex flex-col items-center gap-1 rounded-2xl border px-2 py-2.5 transition ${showQR ? 'border-gold bg-gold/15 text-naranja dark:text-gold' : 'border-noche/15 text-noche dark:border-white/15 dark:text-papel'}`}><QrCode size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">Ver QR</span></button>
             <button type="button" onClick={() => setPayOpen(true)} className="flex flex-col items-center gap-1 rounded-2xl bg-noche px-2 py-2.5 text-gold dark:bg-gold dark:text-noche"><HandCoins size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">Cobrar</span></button>
+            <button type="button" onClick={() => setPosponerOpen(true)} className="flex flex-col items-center gap-1 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-2 py-2.5 text-amber-700 dark:text-amber-300"><AlarmClock size={17} aria-hidden /><span className="text-[8px] font-bold uppercase tracking-widest">Posponer</span></button>
           </div>
 
           {/* QR del cliente */}
@@ -137,6 +142,7 @@ export function ClientFichaModal({ data, clientId, onClose, onChanged, initialSh
         </div>
       </div>
 
+      {posponerOpen && <PosponerCobroModal data={data} clientId={client.id} onClose={() => setPosponerOpen(false)} onDone={async () => { setPosponerOpen(false); await onChanged() }} />}
       {payOpen && (
         <PaymentModal
           data={data}

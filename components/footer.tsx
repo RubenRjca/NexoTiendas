@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Download, MessageCircle, Mail } from 'lucide-react'
 import { CONTACT_EMAIL, whatsappLink } from '@/lib/constants'
 import { ShareAppButton } from '@/components/share-app-button'
+import { ReportarFallaButton } from '@/components/ReportarFalla'
 import { useStandalone } from '@/components/use-standalone'
 
 export function Footer() {
@@ -81,6 +82,7 @@ export function Footer() {
             <li><Link href="/terminos" className="transition hover:text-gold">Términos y Condiciones</Link></li>
             <li><Link href="/seguridad" className="transition hover:text-gold">Política de Seguridad</Link></li>
             <li><Link href="/difusion" className="transition hover:text-gold">Kit de Difusión</Link></li>
+            <li><ReportarFallaButton variant="link" role="visitante" /></li>
           </ul>
         </nav>
         <div>

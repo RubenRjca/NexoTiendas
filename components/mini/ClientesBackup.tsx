@@ -6,7 +6,8 @@ import {
   Download, FileJson, FileSpreadsheet, History, AlertTriangle, Send,
 } from 'lucide-react'
 import { getSupabaseBrowser } from '@/lib/supabase'
-import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode, waLink } from '@/lib/mini/shared'
+import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode, waLink, PRODUCT_KIND_LABEL } from '@/lib/mini/shared'
+import type { MiniProductKind } from '@/components/mini/mini-types'
 import { ClientQR } from '@/components/mini/ClientQR'
 import { SITE_URL } from '@/lib/constants'
 import { buildCsv } from '@/lib/mini/csv'
@@ -27,7 +28,7 @@ export function ClientesBackup({ data }: { data: MiniData }) {
 
   useEffect(() => {
     const sb = getSupabaseBrowser(); if (!sb) return
-    void sb.from('mini_activity').select('id, kind, summary, created_at').eq('store_id', store.id).order('created_at', { ascending: false }).limit(8).then(({ data: rows }) => setActivity((rows as MiniActivity[] | null) ?? []))
+    void sb.from('mini_activity').select('id, kind, summary, created_at, client_id').eq('store_id', store.id).order('created_at', { ascending: false }).limit(8).then(({ data: rows }) => setActivity((rows as MiniActivity[] | null) ?? []))
   }, [store.id, reload])
 
   // ── Respaldos (JSON completo / CSV resumen) ─────────────────────
@@ -95,6 +96,11 @@ export function ClientesBackup({ data }: { data: MiniData }) {
           }),
         },
         {
+          title: 'Catálogo (tipo y stock)',
+          headers: ['Producto', 'Unidad', 'Precio_USD', 'Tipo', 'Stock', 'Activo'],
+          rows: products.map((p) => [p.name, p.unit, Number(p.price_usd).toFixed(2), PRODUCT_KIND_LABEL[p.product_kind ?? 'consumo'], p.stock_qty == null ? 'sin control' : p.stock_qty, p.active ? 'si' : 'no']),
+        },
+        {
           title: 'Historial de pagos y abonos',
           headers: ['Fecha', 'Codigo_cliente', 'Tipo', 'Monto_USD', 'Tasa_BCV', 'Nota'],
           rows: payments.filter((p) => !p.voided).map((p) => {
@@ -119,7 +125,7 @@ export function ClientesBackup({ data }: { data: MiniData }) {
         <ul className="mt-2 divide-y divide-noche/8 dark:divide-white/8">
           {products.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
-              <span className={`min-w-0 truncate text-[11px] font-bold ${p.active ? 'text-noche dark:text-white' : 'text-noche/35 line-through dark:text-papel/35'}`}>{p.name}{p.unit ? <span className="font-semibold text-noche/45 dark:text-papel/45"> / {p.unit}</span> : null}</span>
+              <span className={`min-w-0 text-[11px] font-bold ${p.active ? 'text-noche dark:text-white' : 'text-noche/35 line-through dark:text-papel/35'}`}><span className="truncate">{p.name}{p.unit ? <span className="font-semibold text-noche/45 dark:text-papel/45"> / {p.unit}</span> : null}</span><span className={`mt-0.5 inline-block rounded-full border px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-widest ${KIND_BADGE[(p.product_kind ?? 'consumo') as MiniProductKind]}`}>{PRODUCT_KIND_LABEL[p.product_kind ?? 'consumo']}</span>{p.stock_qty != null && <span className={`ml-1 mt-0.5 inline-block rounded-full border px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-widest ${p.stock_qty === 0 ? 'border-red-500/50 text-red-500' : 'border-noche/15 text-noche/55 dark:border-white/15 dark:text-papel/55'}`}>{p.stock_qty === 0 ? 'Agotado' : `Stock ${p.stock_qty}`}</span>}</span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className="text-[11px] font-extrabold text-noche dark:text-white">{fmtUsd(Number(p.price_usd))}</span>
                 <button type="button" onClick={async () => { const sb = getSupabaseBrowser(); if (!sb) return; await sb.from('mini_products').update({ active: !p.active }).eq('id', p.id); await reload() }} className="rounded-lg border border-noche/15 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-noche/60 dark:border-white/15 dark:text-papel/60">{p.active ? 'Pausar' : 'Activar'}</button>
@@ -188,27 +194,50 @@ export function ClientesBackup({ data }: { data: MiniData }) {
 }
 
 // ── Alta rápida de producto ───────────────────────────────────────
+const KIND_OPTIONS: { id: MiniProductKind; label: string }[] = [
+  { id: 'rotacion_rapida', label: 'Rotación rápida' },
+  { id: 'consumo', label: 'Consumo' },
+  { id: 'alto_valor_hogar', label: 'Alto valor / Hogar' },
+]
+
+const KIND_BADGE: Record<MiniProductKind, string> = {
+  rotacion_rapida: 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300',
+  consumo: 'border-sky-500/40 text-sky-700 dark:text-sky-300',
+  alto_valor_hogar: 'border-violet-500/40 text-violet-700 dark:text-violet-300',
+}
+
 function ProductEditor({ storeId, onChanged }: { storeId: string; onChanged: () => Promise<void> }) {
   const [name, setName] = useState('')
   const [price, setPrice] = useState('')
   const [unit, setUnit] = useState('')
+  const [kind, setKind] = useState<MiniProductKind>('consumo')
   const [saving, setSaving] = useState(false)
   const submit = async () => {
     const p = Number(price)
     if (name.trim().length < 1 || !Number.isFinite(p) || p < 0) return
     const sb = getSupabaseBrowser(); if (!sb) return
     setSaving(true)
-    await sb.from('mini_products').insert({ store_id: storeId, name: name.trim().slice(0, 120), price_usd: p, unit: unit.trim().slice(0, 40) })
-    setName(''); setPrice(''); setUnit('')
+    await sb.from('mini_products').insert({ store_id: storeId, name: name.trim().slice(0, 120), price_usd: p, unit: unit.trim().slice(0, 40), product_kind: kind })
+    setName(''); setPrice(''); setUnit(''); setKind('consumo')
     setSaving(false)
     await onChanged()
   }
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
-      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Producto o servicio" className="input-base min-w-36 flex-1 !py-2 text-xs" aria-label="Nombre del producto" />
-      <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="$ 0.00" className="input-base w-24 !py-2 text-right text-xs" aria-label="Precio en dólares" />
-      <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={40} placeholder="Unidad (kg, litro…)" className="input-base w-32 !py-2 text-xs" aria-label="Unidad" />
-      <button type="button" onClick={() => void submit()} disabled={saving || !name.trim() || !price} className="flex h-10 w-10 items-center justify-center rounded-xl bg-noche text-gold disabled:opacity-40 dark:bg-gold dark:text-noche" aria-label="Agregar producto">{saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Plus size={16} aria-hidden />}</button>
+    <div className="mt-2 space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Producto o servicio" className="input-base min-w-36 flex-1 !py-2 text-xs" aria-label="Nombre del producto" />
+        <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="$ 0.00" className="input-base w-24 !py-2 text-right text-xs" aria-label="Precio en dólares" />
+        <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={40} placeholder="Unidad (kg, litro…)" className="input-base w-32 !py-2 text-xs" aria-label="Unidad" />
+        <button type="button" onClick={() => void submit()} disabled={saving || !name.trim() || !price} className="flex h-10 w-10 items-center justify-center rounded-xl bg-noche text-gold disabled:opacity-40 dark:bg-gold dark:text-noche" aria-label="Agregar producto">{saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Plus size={16} aria-hidden />}</button>
+      </div>
+      <fieldset>
+        <legend className="sr-only">Tipo de producto</legend>
+        <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Tipo de producto">
+          {KIND_OPTIONS.map((o) => (
+            <button key={o.id} type="button" role="radio" aria-checked={kind === o.id} onClick={() => setKind(o.id)} className={`rounded-lg border px-2 py-1.5 text-[9px] font-extrabold uppercase tracking-widest transition ${kind === o.id ? 'border-gold bg-gold/15 text-naranja dark:text-gold' : 'border-noche/12 text-noche/55 dark:border-white/12 dark:text-papel/55'}`}>{o.label}</button>
+          ))}
+        </div>
+      </fieldset>
     </div>
   )
 }
