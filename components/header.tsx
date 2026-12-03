@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   Download, Shield, Menu, X, Home, Tag, Briefcase, Ticket, Heart, BellRing, Megaphone,
-  Store, LayoutGrid, ShieldCheck, Settings,
+  Store, LayoutGrid, ShieldCheck, Settings, Truck,
 } from 'lucide-react'
 import { NotificationsBell } from '@/components/notifications-bell'
 import { ThemeToggle } from './theme-toggle'
@@ -34,6 +34,7 @@ const MENU_GROUPS: { title: string; items: { href: string; label: string; Icon: 
     title: 'Negocios',
     items: [
       { href: '/publicar', label: 'Publicar mi tienda', Icon: Store },
+      { href: '/mini', label: 'Mini Tienditas', Icon: Truck },
       { href: '/widget', label: 'Widget de la red', Icon: LayoutGrid },
       { href: '/admin', label: 'Panel de administración', Icon: Shield },
     ],

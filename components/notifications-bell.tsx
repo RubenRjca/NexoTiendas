@@ -330,7 +330,7 @@ export function NotificationsBell() {
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notificaciones" className="absolute right-0 z-50 mt-2 w-[min(94vw,23rem)] overflow-hidden rounded-2xl border border-noche/15 bg-papel shadow-2xl dark:border-white/10 dark:bg-noche-800">
+        <div role="dialog" aria-label="Notificaciones" className="fixed left-1/2 top-[4.5rem] z-50 w-[min(94vw,23rem)] max-w-[calc(100vw-1.5rem)] -translate-x-1/2 overflow-hidden rounded-2xl border border-noche/15 bg-papel shadow-2xl dark:border-white/10 dark:bg-noche-800 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:translate-x-0">
           {/* Encabezado */}
           <div className="flex items-center justify-between gap-2 border-b border-noche/10 px-4 py-3 dark:border-white/10">
             <p className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-noche/80 dark:text-papel/80">
@@ -412,10 +412,10 @@ export function NotificationsBell() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-start justify-between gap-2">
-                            <span className={`text-xs font-bold leading-snug ${n.read ? 'text-noche/60 dark:text-papel/60' : 'text-noche dark:text-white'}`}>{n.title}</span>
+                            <span className={`break-words text-xs font-bold leading-snug ${n.read ? 'text-noche/60 dark:text-papel/60' : 'text-noche dark:text-white'}`}>{n.title}</span>
                             <span aria-hidden className={`mt-1 h-2 w-2 shrink-0 rounded-full ${n.read ? 'bg-noche/15 dark:bg-white/15' : 'bg-naranja dark:bg-gold'}`} />
                           </span>
-                          {n.body && <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-noche/60 dark:text-papel/60">{n.body}</span>}
+                          {n.body && <span className="mt-0.5 line-clamp-2 break-words text-[11px] leading-snug text-noche/60 dark:text-papel/60">{n.body}</span>}
                           <span className="mt-1 block text-[9px] font-bold uppercase tracking-widest text-noche/40 dark:text-papel/40">{n.storeName ? `${n.storeName} · ` : ''}{timeAgo(n.createdAt)}</span>
                         </span>
                       </button>

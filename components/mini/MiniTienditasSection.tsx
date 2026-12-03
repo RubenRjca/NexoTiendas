@@ -1,7 +1,7 @@
 // ── Sección "Mini Tienditas · venta por ruta" en el Inicio (web) ──
 // Servidor: lista pública de Mini Tienditas activas + acceso a /mini.
 import Link from 'next/link'
-import { Store, MapPin, CalendarClock, ArrowRight, Sparkles } from 'lucide-react'
+import { Store, MapPin, CalendarClock, ArrowRight, Sparkles, QrCode, HandCoins, Truck, BadgeCheck, Rocket } from 'lucide-react'
 import { serviceClient } from '@/lib/supabase-admin'
 
 export async function MiniTienditasSection() {
@@ -21,12 +21,49 @@ export async function MiniTienditasSection() {
     <section className="web-only relative overflow-hidden border-t border-white/10 bg-noche-800 py-12 text-papel" aria-labelledby="mini-tienditas-title">
       <div aria-hidden className="pointer-events-none absolute right-0 top-0 h-56 w-96 rounded-full bg-gold/5 blur-3xl" />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-2 font-display text-[10px] font-bold uppercase tracking-[0.3em] text-gold"><Sparkles size={12} aria-hidden /> Mini Tienditas Nexovia</p>
-            <h2 id="mini-tienditas-title" className="mt-2 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">El comercio de tu barrio,<br className="hidden sm:block" /> en ruta y con fiado.</h2>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-papel/70 sm:text-sm">Vendedores ambulantes, reparto casa por casa y bodeguitas con fiado semanal o quincenal. Consulta tu cuenta con un simple código, sin registrarte.</p>
+        {/* ═ Banner publicitario: Mini Tienditas como producto ═ */}
+        <div className="overflow-hidden rounded-3xl border border-gold/35 bg-gradient-to-br from-gold/15 via-noche-800 to-noche shadow-glow">
+          <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-5 lg:gap-8">
+            <div className="lg:col-span-3">
+              <p className="flex items-center gap-2 font-display text-[10px] font-bold uppercase tracking-[0.3em] text-gold"><Sparkles size={12} aria-hidden /> Mini Tienditas Nexovia</p>
+              <h2 id="mini-tienditas-title" className="mt-2 font-display text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">La libreta de fiados,<br /><span className="text-gold">reemplazada por tu teléfono.</span></h2>
+              <p className="mt-3 max-w-lg text-xs leading-relaxed text-papel/80 sm:text-sm">La extensión ideal para vendedores en ruta, reparto casa por casa, bodeguitas y comercios de cercanía: deja atrás las libretas y tarjetas de cartón. Controla fiados, cobros, rutas y stock con QR y WhatsApp — sin instalar nada aparte: todo vive dentro de Nexo Tiendas.</p>
+              <ul className="mt-4 grid grid-cols-1 gap-1.5 text-[11px] font-semibold text-papel/85 min-[480px]:grid-cols-2">
+                <li className="flex items-center gap-1.5"><QrCode size={13} className="text-gold" aria-hidden /> Cuenta de tu cliente con código + QR</li>
+                <li className="flex items-center gap-1.5"><HandCoins size={13} className="text-gold" aria-hidden /> Fiados y abonos en USD + Bs. (BCV)</li>
+                <li className="flex items-center gap-1.5"><Truck size={13} className="text-gold" aria-hidden /> Rutas programadas y stock en ruta</li>
+                <li className="flex items-center gap-1.5"><BadgeCheck size={13} className="text-gold" aria-hidden /> Filtro “De hoy” y respaldos .json/.csv</li>
+              </ul>
+              <div className="mt-5 flex flex-col gap-2 min-[480px]:flex-row">
+                <Link href="/publicar#mini-planes" className="btn-gold !py-3 text-[11px]"><Rocket size={15} aria-hidden /> Conoce los planes</Link>
+                <Link href="/mini" className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-gold/40 px-4 text-[11px] font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/10"><Store size={15} aria-hidden /> Crea tu Mini Tiendita</Link>
+              </div>
+              <p className="mt-2 text-[9px] font-semibold uppercase tracking-widest text-papel/45">1er mes gratis · Luego desde $3.00/semana</p>
+            </div>
+            {/* Mini-mock del panel (decorativo) */}
+            <div aria-hidden className="hidden lg:col-span-2 lg:flex lg:items-center">
+              <div className="w-full rounded-2xl border border-white/10 bg-noche p-4 shadow-2xl">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <span className="text-[9px] font-extrabold uppercase tracking-[0.25em] text-gold">Mi Mini Tiendita</span>
+                  <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-widest text-emerald-400">En ruta</span>
+                </div>
+                <ul className="mt-2 space-y-1.5 text-[10px] font-semibold">
+                  {[
+                    ['Cobro hoy · María G. (El Centro)', '$24.00'],
+                    ['Entrega hoy · Bodega La Esquina', '$12.50'],
+                    ['Pedido web · En espera de stock', '$31.00'],
+                  ].map(([t, m]) => (
+                    <li key={t} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-papel/85"><span>{t}</span><span className="text-gold">{m}</span></li>
+                  ))}
+                </ul>
+                <div className="mt-2 flex items-center gap-1.5 rounded-xl border border-gold/30 bg-gold/10 px-2.5 py-2 text-[9px] font-bold text-gold"><QrCode size={12} aria-hidden /> QR del cliente: la entrega se confirma en segundos</div>
+              </div>
+            </div>
           </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-papel/50">Mini Tienditas activas en la red</p>
           <Link href="/mini" className="inline-flex items-center gap-1.5 rounded-xl border border-gold/40 px-4 py-2.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-gold transition hover:bg-gold/10">¿Vendes por ruta? <ArrowRight size={14} aria-hidden /></Link>
         </div>
 

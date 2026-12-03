@@ -58,6 +58,8 @@ export function Footer() {
             <li><Link href="/ofertas" className="transition hover:text-gold">Ofertas y Premios</Link></li>
             <li><Link href="/trabajos" className="transition hover:text-gold">Trabajos y Vacantes</Link></li>
             <li><Link href="/publicar" className="transition hover:text-gold">Publicar mi tienda</Link></li>
+            <li><Link href="/publicar#mini-planes" className="transition hover:text-gold">Planes Mini Tienditas</Link></li>
+            <li><Link href="/mini" className="transition hover:text-gold">Mini Tienditas Nexovia</Link></li>
             <li><Link href="/checkout" className="transition hover:text-gold">Activar plan · USD / cripto</Link></li>
             <li><Link href="/widget" className="transition hover:text-gold">Widget Red Nexo para tu web</Link></li>
             <li><Link href="/favoritos" className="transition hover:text-gold">Mis favoritos</Link></li>
