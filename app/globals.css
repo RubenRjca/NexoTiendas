@@ -85,3 +85,101 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   v6 — Detección automática de entorno (data-experience en <html>)
+   ════════════════════════════════════════════════════════════════ */
+
+/* En la app instalada: la web promocional desaparece por completo */
+html[data-experience='app_installed'] .web-only { display: none !important; }
+
+/* web_tv — lectura a distancia: escala tipográfica +15% a +25% y
+   foco dorado generoso para control remoto; overscan safe padding */
+html[data-experience='web_tv'] { font-size: 117%; }
+html[data-experience='web_tv'] :focus-visible {
+  outline: 4px solid #f1c40f;
+  outline-offset: 4px;
+}
+html[data-experience='web_tv'] #contenido {
+  padding-inline: clamp(2.5rem, 4vw, 6rem);
+}
+html[data-experience='web_tv'] .nexo-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1.5rem !important;
+}
+html[data-experience='web_tv'] .card { border-width: 2px; }
+
+/* v6 — App instalada: catálogo en 2 columnas grandes y legibles */
+html[data-experience='app_installed'] .nexo-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@media (max-width: 380px) {
+  html[data-experience='app_installed'] .nexo-results {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   v6.2 — Vista Navegador Celular: página web normal (sin chrome app)
+   Aplica SOLO a html[data-experience='web_mobile']. El resto de vistas
+   (tablet/laptop/PC/TV/app) no se ven afectadas.
+   ════════════════════════════════════════════════════════════════ */
+html[data-experience='web_mobile'] .app-bottom-nav { display: none !important; }
+html[data-experience='web_mobile'] .site-header {
+  position: static !important;
+  backdrop-filter: none;
+}
+
+/* v6.2 — Animaciones del menú ☰ y de la guía de instalación */
+@keyframes menu-drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.menu-drop { animation: menu-drop 0.22s ease-out; }
+
+@keyframes guide-rise {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.guide-rise { animation: guide-rise 0.28s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .menu-drop, .guide-rise { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   v6.5 — Pull-to-refresh en la PWA instalada (sin herencia web)
+   ════════════════════════════════════════════════════════════════ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { overscroll-behavior-y: none; }
+}
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+.ptr-spinner { animation: ptr-spin 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ptr-spinner { animation: none; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   v6.5 — Sin desbordes laterales en pantalla celular (web_mobile y
+   app_installed): nada de badges/estados/botones/textos cortados
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  html[data-experience='web_mobile'] #contenido,
+  html[data-experience='app_installed'] #contenido { overflow-x: clip; }
+  html[data-experience='web_mobile'] .card,
+  html[data-experience='app_installed'] .card { min-width: 0; overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article h3,
+  html[data-experience='app_installed'] article h3 { overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article p,
+  html[data-experience='app_installed'] article p { overflow-wrap: anywhere; }
+  html[data-experience='web_mobile'] article span,
+  html[data-experience='app_installed'] article span { max-width: 100%; }
+  html[data-experience='web_mobile'] article,
+  html[data-experience='app_installed'] article { max-width: 100%; }
+  html[data-experience='web_mobile'] article img,
+  html[data-experience='app_installed'] article img { max-width: 100%; height: auto; }
+}
+
+/* v6.6 — Logotipo oficial: alturas mayores en TV (lectura a distancia) */
+html[data-experience='web_tv'] .brand-lockup { height: 5.25rem; }

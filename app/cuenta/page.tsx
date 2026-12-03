@@ -7,7 +7,10 @@ import {
 } from 'lucide-react'
 import { isSupabaseConfigured, getSupabaseBrowser } from '@/lib/supabase'
 import { syncFavorites } from '@/features/account/cloud-favorites'
+import { PushEnable } from '@/components/push-enable'
 import { useFavorites } from '@/components/favorites-context'
+import { PhoneVerification } from '@/components/phone-verification'
+import { GoogleButton } from '@/components/google-button'
 import { sanitizeText } from '@/lib/validation'
 
 export default function CuentaPage() {
@@ -16,6 +19,7 @@ export default function CuentaPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [nombre, setNombre] = useState('')
+  const [phone, setPhone] = useState('')
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [sessionEmail, setSessionEmail] = useState<string | null>(null)
@@ -62,7 +66,7 @@ export default function CuentaPage() {
         const { error } = await sb.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { nombre: sanitizeText(nombre, 80) } },
+          options: { data: { nombre: sanitizeText(nombre, 80), phone: sanitizeText(phone, 30) } },
         })
         if (error) throw error
         setStatus('success'); setMessage('Cuenta creada. Revisa tu correo para confirmar el registro (si tu proyecto lo requiere).')
@@ -104,9 +108,15 @@ export default function CuentaPage() {
             <li className="flex items-center gap-2"><Cloud size={15} className="text-emerald-400" aria-hidden /> Sincronización en la nube con Supabase</li>
             <li className="flex items-center gap-2"><ShieldCheck size={15} className="text-gold" aria-hidden /> Tu contraseña jamás se guarda en el navegador</li>
           </ul>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/favoritos" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver favoritos</Link>
             <Link href="/historial" className="btn-ghost border-white/20 text-xs text-white hover:bg-white/10 dark:text-white">Ver historial</Link>
+            <Link href="/difusion" className="btn-ghost border-gold/40 text-xs text-gold hover:bg-gold hover:text-noche">Kit de Difusión</Link>
+          </div>
+          <div className="mt-6 border-t border-white/10 pt-6">
+            <p className="font-display text-[10px] font-bold uppercase tracking-[0.25em] text-gold">Alertas de tus tiendas seguidas</p>
+            <p className="mt-1 mb-3 text-[11px] leading-snug text-papel/70">Recibe un aviso en el teléfono cuando publiquen promociones y sorteos.</p>
+            <PushEnable />
           </div>
         </div>
 
@@ -156,12 +166,22 @@ export default function CuentaPage() {
                 ))}
               </div>
 
-              <form onSubmit={submit} noValidate className="mt-5 space-y-4" aria-label={tab === 'login' ? 'Formulario de inicio de sesión' : 'Formulario de registro'}>
+              <GoogleButton redirectTo="/cuenta" className="mt-4" />
+              <div className="my-4 flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-noche/10 dark:bg-white/10" />
+                <span className="font-display text-[9px] font-extrabold uppercase tracking-[0.2em] text-noche/45 dark:text-papel/45">o con tu correo</span>
+                <span className="h-px flex-1 bg-noche/10 dark:bg-white/10" />
+              </div>
+
+              <form onSubmit={submit} noValidate className="space-y-4" aria-label={tab === 'login' ? 'Formulario de inicio de sesión' : 'Formulario de registro'}>
                 {tab === 'register' && (
-                  <div>
-                    <label htmlFor="nombre" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Nombre</label>
-                    <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" placeholder="Ej.: Carmen Rodríguez" className="input-base" maxLength={80} disabled={!configured} />
-                  </div>
+                  <>
+                    <div>
+                      <label htmlFor="nombre" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Nombre</label>
+                      <input id="nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="name" placeholder="Ej.: Carmen Rodríguez" className="input-base" maxLength={80} disabled={!configured} />
+                    </div>
+                    <PhoneVerification idPrefix="registro" phone={phone} onPhoneChange={setPhone} />
+                  </>
                 )}
                 <div>
                   <label htmlFor="email" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Correo</label>
@@ -186,6 +206,11 @@ export default function CuentaPage() {
                   </p>
                 )}
 
+                {tab === 'register' && (
+                  <p className="text-center text-[10px] leading-relaxed text-noche/50 dark:text-papel/50">
+                    Al crear tu cuenta aceptas los <a href="/terminos" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Términos y Condiciones</a> y la <a href="/seguridad" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Política de Seguridad</a>.
+                  </p>
+                )}
                 <button type="submit" disabled={!canSubmit} className="btn-gold w-full" aria-busy={status === 'sending'}>
                   {status === 'sending' ? <Loader2 size={18} className="animate-spin" aria-hidden /> : tab === 'login' ? <LogIn size={18} aria-hidden /> : <UserPlus size={18} aria-hidden />}
                   {tab === 'login' ? 'Entrar a mi cuenta' : 'Crear mi cuenta'}

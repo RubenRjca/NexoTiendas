@@ -1,8 +1,9 @@
 'use client'
 // ── Formulario "Publicar mi tienda": validación en tiempo real ───
 import { useState, type ChangeEvent } from 'react'
-import { CheckCircle2, Loader2, Send, AlertCircle, MessageCircle } from 'lucide-react'
+import { CheckCircle2, Loader2, Send, AlertCircle, MessageCircle, Gift } from 'lucide-react'
 import { validateLead, type FieldErrors } from '@/lib/validation'
+import { PhoneVerification } from '@/components/phone-verification'
 import { VE_LOCATIONS, VE_STATES, PLANS, whatsappLink } from '@/lib/constants'
 import type { LeadInput, Plan } from '@/types'
 
@@ -15,10 +16,11 @@ type FormState = {
   website: string
   plan: Plan
   message: string
+  hasWebPlan: boolean
 }
 
 const INITIAL: FormState = {
-  businessName: '', businessType: '', state: '', city: '', phone: '', website: '', plan: 'destacado', message: '',
+  businessName: '', businessType: '', state: '', city: '', phone: '', website: '', plan: 'destacado', message: '', hasWebPlan: false,
 }
 
 export function PublicarForm() {
@@ -60,7 +62,7 @@ export function PublicarForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (status === 'sending') return // previene doble clic / envíos múltiples
-    const v = validateLead(form)
+    const v = validateLead({ ...form, originType: form.hasWebPlan ? 'web_client' : 'app_direct' })
     if (!v.ok) {
       setErrors(v.errors)
       setTouched(Object.fromEntries(Object.keys(INITIAL).map((k) => [k, true])))
@@ -140,9 +142,23 @@ export function PublicarForm() {
           <datalist id="ciudades-sugeridas">{cities.map((c) => <option key={c} value={c} />)}</datalist>
           {err('city')}
         </div>
-        <div>
-          <label htmlFor="phone" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Teléfono / WhatsApp *</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={onChange} onBlur={onBlur} placeholder="0412-5550100" className={inputCls('phone')} aria-invalid={Boolean(fieldError('phone'))} maxLength={30} />
+        <div className="sm:col-span-2">
+          <PhoneVerification
+            idPrefix="publicar"
+            label="Teléfono / WhatsApp *"
+            phone={form.phone}
+            onPhoneChange={(v) => {
+              const next = { ...form, phone: v }
+              setForm(next)
+              setTouched((t) => ({ ...t, phone: true }))
+              const val = validateLead(next)
+              setErrors((prev) => {
+                if (val.errors.phone) return { ...prev, ...val.errors, phone: val.errors.phone }
+                const { phone: _drop, ...rest } = { ...prev, ...val.errors }
+                return rest
+              })
+            }}
+          />
           {err('phone')}
         </div>
         <div>
@@ -162,6 +178,18 @@ export function PublicarForm() {
             ))}
           </div>
           {err('plan')}
+          <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3">
+            <input
+              type="checkbox"
+              name="hasWebPlan"
+              checked={form.hasWebPlan}
+              onChange={(e) => setForm((f) => ({ ...f, hasWebPlan: e.target.checked }))}
+              className="mt-0.5 h-5 w-5 accent-emerald-500"
+            />
+            <span className="text-xs font-semibold leading-snug text-emerald-900 dark:text-emerald-200">
+              <Gift size={13} className="mr-1 inline" aria-hidden /> <strong>Tengo plan de página web con Nexo</strong> — entro <strong>GRATIS</strong> a la app y heredo el destaque y el límite de fotos de mi plan web (Básico 2 · Destacado 5 · VIP 12).
+            </span>
+          </label>
         </fieldset>
         <div className="sm:col-span-2">
           <label htmlFor="message" className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-noche/70 dark:text-papel/70">Mensaje (opcional)</label>
@@ -181,7 +209,11 @@ export function PublicarForm() {
           : (<><Send size={18} aria-hidden /> Enviar solicitud</>)}
       </button>
       <p className="mt-2 text-center text-[10px] leading-relaxed text-noche/50 dark:text-papel/50">
-        Al enviar aceptas que te contactemos por WhatsApp o llamada al número indicado. No compartimos tus datos con terceros.
+        Al enviar aceptas que te contactemos por WhatsApp o llamada al número indicado. No compartimos tus datos con terceros.{' '}
+        <strong>Toda solicitud entra “En revisión” y se publica solo tras aprobación de administración.</strong> Consulta los{' '}
+        <a href="/terminos" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Términos y Condiciones</a>{' '}
+        y la{' '}
+        <a href="/seguridad" className="font-semibold text-naranja underline underline-offset-2 hover:no-underline dark:text-gold">Política de Seguridad</a>.
       </p>
     </form>
   )

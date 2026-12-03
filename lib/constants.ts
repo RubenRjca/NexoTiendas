@@ -1,5 +1,5 @@
 // ── Constantes de negocio: planes, categorías y ubicaciones ─────
-import type { CategoryId, Plan } from '@/types'
+import type { CategoryId, FraudReason, Plan } from '@/types'
 
 /** Planes de suscripción (monetización por visibilidad) */
 export const PLANS: Record<Plan, { label: string; tagline: string; monthlyUsd: number; badge: string }> = {
@@ -85,8 +85,46 @@ export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? 'hola@nexo
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nexotiendas.vercel.app').replace(/\/$/, '')
 export const SITE_NAME = 'Nexo Tiendas'
 export const SITE_DESCRIPTION =
-  'La super-app del comercio local venezolano: tiendas, servicios, oficios y emprendimientos de todo el país en un solo lugar. Instálala gratis y ahorra los megas de tu teléfono.'
+  'La super-app del comercio local hispanohablante: tiendas, servicios, oficios y emprendimientos de toda la región en un solo lugar, gratis y sin comisiones.'
 
 /** wa.me deep link con texto pre-llenado */
 export const whatsappLink = (message: string, number: string = CONTACT_WHATSAPP) =>
   `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+
+/** Límite estricto de fotos destacadas en la galería, por plan */
+export const PLAN_PHOTO_LIMIT: Record<Plan, number> = { basico: 2, destacado: 5, vip: 12 }
+
+export const ORIGIN_LABEL: Record<'web_client' | 'app_direct', string> = {
+  web_client: 'Cliente plan web',
+  app_direct: 'Aliado directo de la app',
+}
+
+export const JOB_JORNADA_LABEL: Record<'tiempo_completo' | 'tiempo_parcial' | 'por_jornada' | 'pasantia', string> = {
+  tiempo_completo: 'Tiempo completo',
+  tiempo_parcial: 'Tiempo parcial',
+  por_jornada: 'Por jornada / proyecto',
+  pasantia: 'Pasantía',
+}
+
+// ── v3 · Anti-fraude ───────────────────────────────────────────
+export const FRAUD_REASON_LABEL: Record<FraudReason, string> = {
+  pago_adelantado: 'Posible estafa / pago adelantado sospechoso',
+  ficticia_suplantacion: 'Tienda ficticia o suplantación',
+  vacante_falsa: 'Vacante falsa / empleo fraudulento',
+  otro: 'Otro',
+}
+export const FRAUD_REASONS = Object.keys(FRAUD_REASON_LABEL) as FraudReason[]
+
+/** Estado operativo */
+export const STORE_STATUS_LABEL = {
+  active: 'Activa',
+  pending_review: 'En revisión',
+  suspended: 'Suspendida',
+} as const
+
+/** Nivel de confianza */
+export const TIER_LABEL = {
+  none: 'Sin verificar',
+  verified: 'Tienda Verificada',
+  physical: 'Tienda Física Auditada',
+} as const

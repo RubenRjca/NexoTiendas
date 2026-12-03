@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { verifyAdminToken, ADMIN_COOKIE } from '@/lib/admin-auth'
 import { listStores, createStore } from '@/lib/store-repository'
-import { validateStoreForm } from '@/lib/validation'
+import { validateStoreForm, validateOpeningHours, validateServiceModes } from '@/lib/validation'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
 import type { Store } from '@/types'
 
@@ -42,7 +42,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Cuerpo de petición inválido.' }, { status: 400 })
   }
 
-  const parsed = validateStoreForm(body as Record<string, unknown>)
+  const raw = body as Record<string, unknown>
+  const parsed = validateStoreForm(raw)
   if (!parsed.ok || !parsed.value) {
     return NextResponse.json({ ok: false, error: 'Revisa los campos marcados.', fieldErrors: parsed.errors }, { status: 422 })
   }
@@ -70,15 +71,27 @@ export async function POST(request: NextRequest) {
     url: v.url ?? 'https://www.example.com',
     plan: v.plan,
     priority: v.priority,
-    active: v.active,
+    active: false, // hasta aprobación (status pending_review)
     rating: 5,
     reviews: 0,
     since: new Date().getFullYear(),
     hours: v.hours || 'Lun–Sáb 8:00–18:00',
     verified: false,
+    verifiedAt: null,
+    verifiedTier: 'none',
+    // v3: las altas desde /admin entran en revisión y NO son públicas hasta
+    // que administración las apruebe (botón "Aprobar" en el panel).
+    status: 'pending_review',
+    originType: v.originType,
+    instagram: v.instagram,
+    tiktok: v.tiktok,
+    facebook: v.facebook,
     tags: v.tags,
     logoColor: '#A855F7',
     logoUrl: v.logoUrl,
+    // v6: horario estructurado + modalidad (opcionales, aditivos)
+    openingHours: raw.openingHours === undefined ? null : validateOpeningHours(raw.openingHours),
+    serviceModes: raw.serviceModes === undefined ? undefined : validateServiceModes(raw.serviceModes),
   }
 
   try {

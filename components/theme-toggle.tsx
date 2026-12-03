@@ -13,7 +13,7 @@ export function ThemeToggle() {
       onClick={cycleMode}
       aria-label={NEXT_LABEL[mode]}
       title={mode === 'auto' ? 'Tema automático (sistema + hora)' : mode === 'light' ? 'Tema claro' : 'Tema oscuro'}
-      className="flex h-11 w-11 items-center justify-center rounded-xl border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
+      className="flex h-9 w-9 items-center justify-center rounded-xl sm:h-11 sm:w-11 border border-noche/15 text-noche transition hover:border-gold hover:text-naranja dark:border-white/15 dark:text-papel dark:hover:text-gold"
     >
       <Icon size={20} strokeWidth={2} aria-hidden />
     </button>

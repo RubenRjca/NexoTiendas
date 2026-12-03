@@ -8,7 +8,7 @@
    - Todo lo demás (API, imágenes externas): pasa directo a la red.
    Solo cachea GET de nuestro origen. Nunca cachea credenciales.
    ═════════════════════════════════════════════════════════════ */
-const CACHE = 'nexo-tiendas-v1'
+const CACHE = 'nexo-tiendas-v2'
 const PRECACHE = ['/', '/offline', '/manifest.webmanifest', '/icons/icon-192.png', '/brand/isotipo.png']
 
 self.addEventListener('install', (event) => {
@@ -64,4 +64,36 @@ self.addEventListener('fetch', (event) => {
     )
     return
   }
+})
+
+/* ── Web Push (opcional; requiere claves VAPID en el servidor) ── */
+self.addEventListener('push', (event) => {
+  let data = { title: 'Nexo Tiendas', body: 'Tienes un aviso de tu negocio seguido.', url: '/ofertas' }
+  try {
+    if (event.data) data = { ...data, ...event.data.json() }
+  } catch (_) { /* carga útil no-JSON: se muestra el aviso genérico */ }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: 'nexo-aviso',
+      data: { url: data.url || '/ofertas' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = event.notification?.data?.url || '/ofertas'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsArr) => {
+      for (const client of clientsArr) {
+        const clientUrl = new URL(client.url)
+        if (clientUrl.pathname === url && 'focus' in client) return client.focus()
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url)
+      return undefined
+    }),
+  )
 })

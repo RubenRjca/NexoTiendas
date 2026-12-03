@@ -10,25 +10,28 @@ import '@fontsource/open-sans/700.css'
 import './globals.css'
 
 import { ThemeProvider, THEME_BOOTSTRAP_SCRIPT } from '@/components/theme-provider'
+import { EXPERIENCE_BOOTSTRAP_SCRIPT } from '@/components/use-device-experience'
+import { INSTALL_CAPTURE_SCRIPT } from '@/lib/install-prompt'
 import { FavoritesProvider } from '@/components/favorites-context'
 import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { Header } from '@/components/header'
 import { Footer } from '@/components/footer'
 import { BottomNav } from '@/components/bottom-nav'
+import { GuestExitPill } from '@/components/guest-exit-pill'
 import { InstallPrompt } from '@/components/install-prompt'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} — La red del comercio local venezolano`,
+    default: `${SITE_NAME} — La red del comercio local hispanohablante`,
     template: `%s · ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: [
-    'Nexo Tiendas', 'tiendas Venezuela', 'directorio comercios Venezuela', 'PWA Venezuela',
-    'compras online Venezuela', 'servicios Venezuela', 'oficios Venezuela', 'emprendimientos venezolanos',
+    'Nexo Tiendas', 'tiendas Venezuela', 'tiendas Colombia', 'tiendas México', 'tiendas Argentina', 'tiendas España', 'tiendas Chile', 'tiendas Perú', 'directorio comercios', 'PWA',
+    'compras online Hispanoamérica', 'servicios', 'oficios', 'emprendimientos',
     'mercado', 'reparación', 'encomiendas', 'comercio local',
   ],
   authors: [{ name: SITE_NAME, url: SITE_URL }],
@@ -50,13 +53,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: `${SITE_NAME} — Tu conexión directa con el comercio local`,
     description: SITE_DESCRIPTION,
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Nexo Tiendas — cubo modular con fachada de tienda, degradado violeta y dorado' }],
+    images: [{ url: '/images/share/nexo-share-16x9.jpg', width: 1200, height: 630, alt: 'Nexo Tiendas — cubo modular con fachada de tienda e isotipos de comercio conectados en red, degradado violeta y dorado' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: `${SITE_NAME} — Tu conexión directa con el comercio local`,
     description: SITE_DESCRIPTION,
-    images: ['/og-image.jpg'],
+    images: ['/images/share/nexo-share-16x9.jpg'],
   },
   robots: {
     index: true,
@@ -82,6 +85,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Aplica el tema antes del primer paint (sin parpadeo). Solo lee localStorage/matchMedia. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        {/* v6: fija data-experience (app_installed / web_mobile / web_tablet / web_desktop / web_tv) antes del primer paint */}
+        <script dangerouslySetInnerHTML={{ __html: EXPERIENCE_BOOTSTRAP_SCRIPT }} />
+        {/* v6.3: captura beforeinstallprompt antes del primer paint y lo persiste en window */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -96,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <main id="contenido" className="relative">{children}</main>
             <Footer />
             <BottomNav />
+            <GuestExitPill />
             <InstallPrompt />
           </FavoritesProvider>
         </ThemeProvider>
