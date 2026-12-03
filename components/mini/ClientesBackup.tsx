@@ -1,0 +1,303 @@
+'use client'
+// ── Módulo Mis Clientes / Respaldo ───────────────────────────────
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Users, Plus, Pencil, Navigation, CheckCircle2, MapPin, Loader2, X, Trash2, Package,
+  Download, FileJson, FileSpreadsheet, History, AlertTriangle,
+} from 'lucide-react'
+import { getSupabaseBrowser } from '@/lib/supabase'
+import { clientBalance, accountState, ACCOUNT_LABEL, fmtUsd, genClientCode } from '@/lib/mini/shared'
+import { buildCsv } from '@/lib/mini/csv'
+import type { MiniData, MiniClient, MiniProduct, MiniActivity } from '@/components/mini/mini-types'
+
+export function ClientesBackup({ data }: { data: MiniData }) {
+  const { store, products, clients, orders, payments, bcvRate, reload } = data
+  const [editing, setEditing] = useState<MiniClient | 'new' | null>(null)
+  const [activity, setActivity] = useState<MiniActivity[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const balances = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const c of clients) map.set(c.id, clientBalance(orders.filter((o) => o.client_id === c.id && !o.voided), payments.filter((p) => p.client_id === c.id && !p.voided)))
+    return map
+  }, [clients, orders, payments])
+
+  useEffect(() => {
+    const sb = getSupabaseBrowser(); if (!sb) return
+    void sb.from('mini_activity').select('id, kind, summary, created_at').eq('store_id', store.id).order('created_at', { ascending: false }).limit(8).then(({ data: rows }) => setActivity((rows as MiniActivity[] | null) ?? []))
+  }, [store.id, reload])
+
+  // ── Respaldos (JSON completo / CSV resumen) ─────────────────────
+  const download = (filename: string, blob: Blob) => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = filename
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const logBackup = async (format: string) => {
+    const sb = getSupabaseBrowser(); if (!sb) return
+    await sb.from('mini_activity').insert({ store_id: store.id, kind: 'backup', summary: `Respaldo ${format} descargado` })
+  }
+
+  const backupJson = async () => {
+    setBusy(true); setError(null)
+    try {
+      const sb = getSupabaseBrowser(); if (!sb) return
+      const [prods, clis, ords, pays, act] = await Promise.all([
+        sb.from('mini_products').select('*').eq('store_id', store.id),
+        sb.from('mini_clients').select('*').eq('store_id', store.id),
+        sb.from('mini_orders').select('*').eq('store_id', store.id),
+        sb.from('mini_payments').select('*').eq('store_id', store.id),
+        sb.from('mini_activity').select('*').eq('store_id', store.id),
+      ])
+      const payload = {
+        exported_at: new Date().toISOString(),
+        module: 'mini-tienditas-nexovia',
+        store,
+        bcv_rate_actual: bcvRate,
+        products: prods.data ?? [],
+        clients: clis.data ?? [],
+        orders: ords.data ?? [],
+        payments: pays.data ?? [],
+        activity: act.data ?? [],
+      }
+      download(`respaldo-${store.slug}-${new Date().toISOString().slice(0, 10)}.json`, new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }))
+      await logBackup('JSON')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo generar el respaldo.')
+    } finally { setBusy(false) }
+  }
+
+  const backupCsv = async () => {
+    setBusy(true); setError(null)
+    try {
+      const csv = buildCsv([
+        {
+          title: `Clientes y saldos — ${store.name} — ${new Date().toISOString()}`,
+          headers: ['Codigo', 'Nombre', 'Alias', 'Telefono', 'Zona', 'Referencia', 'Limite_USD', 'Proximo_cobro', 'Saldo_USD', 'Estado', 'GPS_lat', 'GPS_lng'],
+          rows: clients.map((c) => {
+            const saldo = balances.get(c.id) ?? 0
+            const paysCount = payments.filter((p) => p.client_id === c.id && !p.voided).length
+            return [c.code, c.name, c.alias, c.phone, c.zone, c.address_ref, c.credit_limit_usd, c.next_due, saldo.toFixed(2), ACCOUNT_LABEL[accountState(saldo, paysCount)], c.gps_lat, c.gps_lng]
+          }),
+        },
+        {
+          title: 'Historial de órdenes (no anuladas)',
+          headers: ['Fecha', 'Codigo_cliente', 'Detalle', 'Total_USD', 'Tasa_BCV', 'Freq', 'Proximo_cobro'],
+          rows: orders.filter((o) => !o.voided).map((o) => {
+            const c = clients.find((x) => x.id === o.client_id)
+            return [new Date(o.created_at).toISOString(), c?.code ?? o.client_id, o.items_summary, Number(o.total_usd).toFixed(2), Number(o.bcv_rate).toFixed(2), o.freq, o.due_date]
+          }),
+        },
+        {
+          title: 'Historial de pagos y abonos',
+          headers: ['Fecha', 'Codigo_cliente', 'Tipo', 'Monto_USD', 'Tasa_BCV', 'Nota'],
+          rows: payments.filter((p) => !p.voided).map((p) => {
+            const c = clients.find((x) => x.id === p.client_id)
+            return [new Date(p.created_at).toISOString(), c?.code ?? p.client_id, p.kind, Number(p.amount_usd).toFixed(2), Number(p.bcv_rate).toFixed(2), p.note]
+          }),
+        },
+      ])
+      download(`respaldo-${store.slug}-${new Date().toISOString().slice(0, 10)}.csv`, new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+      await logBackup('CSV')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo generar el CSV.')
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* ── Catálogo simple ── */}
+      <section className="rounded-2xl border border-noche/10 bg-white p-4 dark:border-white/10 dark:bg-noche-800" aria-labelledby="cat-sec">
+        <h2 id="cat-sec" className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-noche/70 dark:text-papel/70"><Package size={14} aria-hidden /> Mi catálogo</h2>
+        <ProductEditor storeId={store.id} onChanged={reload} />
+        <ul className="mt-2 divide-y divide-noche/8 dark:divide-white/8">
+          {products.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-2 py-1.5">
+              <span className={`min-w-0 truncate text-[11px] font-bold ${p.active ? 'text-noche dark:text-white' : 'text-noche/35 line-through dark:text-papel/35'}`}>{p.name}{p.unit ? <span className="font-semibold text-noche/45 dark:text-papel/45"> / {p.unit}</span> : null}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-[11px] font-extrabold text-noche dark:text-white">{fmtUsd(Number(p.price_usd))}</span>
+                <button type="button" onClick={async () => { const sb = getSupabaseBrowser(); if (!sb) return; await sb.from('mini_products').update({ active: !p.active }).eq('id', p.id); await reload() }} className="rounded-lg border border-noche/15 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-noche/60 dark:border-white/15 dark:text-papel/60">{p.active ? 'Pausar' : 'Activar'}</button>
+                <button type="button" aria-label="Eliminar producto" onClick={async () => { if (!window.confirm(`¿Eliminar “${p.name}” del catálogo? Las órdenes pasadas no se alteran.`)) return; const sb = getSupabaseBrowser(); if (!sb) return; await sb.from('mini_products').delete().eq('id', p.id); await reload() }} className="rounded-lg border border-red-500/30 p-1.5 text-red-500"><Trash2 size={13} aria-hidden /></button>
+              </span>
+            </li>
+          ))}
+          {products.length === 0 && <li className="py-3 text-center text-[11px] text-noche/50 dark:text-papel/50">Tu catálogo está vacío. Agrega tu primer producto arriba.</li>}
+        </ul>
+      </section>
+
+      {/* ── Clientes ── */}
+      <section className="rounded-2xl border border-noche/10 bg-white p-4 dark:border-white/10 dark:bg-noche-800" aria-labelledby="cli-sec">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="cli-sec" className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-noche/70 dark:text-papel/70"><Users size={14} aria-hidden /> Mis clientes ({clients.length})</h2>
+          <button type="button" onClick={() => setEditing('new')} className="flex items-center gap-1 text-[11px] font-bold text-naranja hover:opacity-80 dark:text-gold"><Plus size={13} aria-hidden /> Nuevo cliente</button>
+        </div>
+        <ul className="mt-2 divide-y divide-noche/8 dark:divide-white/8">
+          {clients.map((c) => {
+            const saldo = balances.get(c.id) ?? 0
+            return (
+              <li key={c.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-[11px] font-bold text-noche dark:text-white">{c.name}{c.alias ? <span className="font-semibold text-noche/50 dark:text-papel/50"> · “{c.alias}”</span> : null}</span>
+                  <span className="block text-[9px] font-bold uppercase tracking-widest text-noche/45 dark:text-papel/45">{c.code}{c.zone ? ` · ${c.zone}` : ''}{c.gps_lat != null ? ' · GPS ✓' : ''}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2">
+                  <span className={`text-[11px] font-extrabold ${saldo > 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`}>{saldo > 0 ? fmtUsd(saldo) : 'Al día'}</span>
+                  <button type="button" aria-label="Editar cliente" onClick={() => setEditing(c)} className="rounded-lg border border-noche/15 p-1.5 text-noche/60 dark:border-white/15 dark:text-papel/60"><Pencil size={13} aria-hidden /></button>
+                </span>
+              </li>
+            )
+          })}
+          {clients.length === 0 && <li className="py-3 text-center text-[11px] text-noche/50 dark:text-papel/50">Aún no tienes clientes. Créalos aquí o durante una orden.</li>}
+        </ul>
+      </section>
+
+      {/* ── Respaldo ── */}
+      <section className="rounded-2xl border border-gold/40 bg-noche p-4 text-papel" aria-labelledby="bk-sec">
+        <h2 id="bk-sec" className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-gold"><Download size={14} aria-hidden /> Respaldo completo</h2>
+        <p className="mt-1 text-[10px] leading-relaxed text-papel/60">Todos tus clientes (con códigos, saldos y GPS), catálogo, órdenes, pagos y auditoría — actualizado al último segundo registrado.</p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <button type="button" onClick={() => void backupJson()} disabled={busy} className="btn-gold flex-1 !py-3 text-[11px]">{busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <FileJson size={15} aria-hidden />} Descargar .json</button>
+          <button type="button" onClick={() => void backupCsv()} disabled={busy} className="flex-1 rounded-xl border border-gold/40 px-4 py-3 font-display text-[11px] font-extrabold text-gold transition hover:bg-gold/10">{busy ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <FileSpreadsheet size={15} aria-hidden />} Descargar .csv</button>
+        </div>
+        {error && <p role="alert" className="mt-2 flex items-start gap-2 text-[11px] font-semibold text-red-300"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
+      </section>
+
+      {/* ── Actividad reciente (auditoría) ── */}
+      <section className="rounded-2xl border border-noche/10 bg-white p-4 dark:border-white/10 dark:bg-noche-800" aria-labelledby="act-sec">
+        <h2 id="act-sec" className="flex items-center gap-2 font-display text-xs font-extrabold uppercase tracking-widest text-noche/70 dark:text-papel/70"><History size={14} aria-hidden /> Actividad reciente</h2>
+        <ul className="mt-2 divide-y divide-noche/8 dark:divide-white/8">
+          {activity.map((a) => (
+            <li key={a.id} className="flex items-baseline justify-between gap-2 py-1.5 text-[10px]">
+              <span className="min-w-0 truncate font-semibold text-noche/75 dark:text-papel/75">{a.summary}</span>
+              <time dateTime={a.created_at} className="shrink-0 font-semibold uppercase tracking-widest text-noche/40 dark:text-papel/40">{new Date(a.created_at).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' })}</time>
+            </li>
+          ))}
+          {activity.length === 0 && <li className="py-3 text-center text-[11px] text-noche/50 dark:text-papel/50">Sin actividad registrada todavía.</li>}
+        </ul>
+      </section>
+
+      {editing && <ClientFormModal data={data} editing={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload() }} />}
+    </div>
+  )
+}
+
+// ── Alta rápida de producto ───────────────────────────────────────
+function ProductEditor({ storeId, onChanged }: { storeId: string; onChanged: () => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [price, setPrice] = useState('')
+  const [unit, setUnit] = useState('')
+  const [saving, setSaving] = useState(false)
+  const submit = async () => {
+    const p = Number(price)
+    if (name.trim().length < 1 || !Number.isFinite(p) || p < 0) return
+    const sb = getSupabaseBrowser(); if (!sb) return
+    setSaving(true)
+    await sb.from('mini_products').insert({ store_id: storeId, name: name.trim().slice(0, 120), price_usd: p, unit: unit.trim().slice(0, 40) })
+    setName(''); setPrice(''); setUnit('')
+    setSaving(false)
+    await onChanged()
+  }
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Producto o servicio" className="input-base min-w-36 flex-1 !py-2 text-xs" aria-label="Nombre del producto" />
+      <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="$ 0.00" className="input-base w-24 !py-2 text-right text-xs" aria-label="Precio en dólares" />
+      <input value={unit} onChange={(e) => setUnit(e.target.value)} maxLength={40} placeholder="Unidad (kg, litro…)" className="input-base w-32 !py-2 text-xs" aria-label="Unidad" />
+      <button type="button" onClick={() => void submit()} disabled={saving || !name.trim() || !price} className="flex h-10 w-10 items-center justify-center rounded-xl bg-noche text-gold disabled:opacity-40 dark:bg-gold dark:text-noche" aria-label="Agregar producto">{saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Plus size={16} aria-hidden />}</button>
+    </div>
+  )
+}
+
+// ── Crear / editar cliente (con GPS) ─────────────────────────────
+function ClientFormModal({ data, editing, onClose, onSaved }: { data: MiniData; editing: MiniClient | null; onClose: () => void; onSaved: () => Promise<void> }) {
+  const { store, clients } = data
+  const [name, setName] = useState(editing?.name ?? '')
+  const [alias, setAlias] = useState(editing?.alias ?? '')
+  const [phone, setPhone] = useState(editing?.phone ?? '')
+  const [zone, setZone] = useState(editing?.zone ?? '')
+  const [addressRef, setAddressRef] = useState(editing?.address_ref ?? '')
+  const [creditLimit, setCreditLimit] = useState(editing?.credit_limit_usd != null ? String(editing.credit_limit_usd) : '')
+  const [gpsLat, setGpsLat] = useState<number | null>(editing?.gps_lat ?? null)
+  const [gpsLng, setGpsLng] = useState<number | null>(editing?.gps_lng ?? null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const captureGps = () => {
+    if (!navigator.geolocation) { setError('GPS no disponible en este dispositivo.'); return }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setGpsLat(Number(pos.coords.latitude.toFixed(6))); setGpsLng(Number(pos.coords.longitude.toFixed(6))) },
+      () => setError('No se pudo capturar el GPS. Activa la ubicación.'),
+      { enableHighAccuracy: true, timeout: 8000 },
+    )
+  }
+
+  const submit = async () => {
+    if (name.trim().length < 2) { setError('El nombre es obligatorio.'); return }
+    const sb = getSupabaseBrowser(); if (!sb) return
+    setSaving(true); setError(null)
+    const base = {
+      name: name.trim().slice(0, 120), alias: alias.trim().slice(0, 60), phone: phone.trim().slice(0, 20),
+      zone: zone.trim().slice(0, 80), address_ref: addressRef.trim().slice(0, 200),
+      credit_limit_usd: creditLimit.trim() ? Number(creditLimit) : null,
+      gps_lat: gpsLat, gps_lng: gpsLng,
+    }
+    if (editing) {
+      const { error: updErr } = await sb.from('mini_clients').update(base).eq('id', editing.id)
+      if (updErr) { setError(updErr.message); setSaving(false); return }
+      await sb.from('mini_activity').insert({ store_id: store.id, kind: 'client', summary: `Cliente actualizado: ${base.name}` })
+    } else {
+      // Casa principal y anexo atrás = clientes independientes, cada uno con su código
+      let created = null as { code: string } | null
+      for (let attempt = 0; attempt < 6 && !created; attempt++) {
+        const code = genClientCode()
+        if (clients.some((c) => c.code === code)) continue
+        const { data: ins, error: insErr } = await sb.from('mini_clients').insert({ ...base, store_id: store.id, code, next_due: null }).select('code').single()
+        if (!insErr && ins) created = ins as { code: string }
+        else if (!String(insErr?.message ?? '').includes('duplicate')) { setError(insErr?.message ?? 'Error al crear.'); setSaving(false); return }
+      }
+      if (!created) { setError('No se pudo generar un código único. Intenta de nuevo.'); setSaving(false); return }
+      await sb.from('mini_activity').insert({ store_id: store.id, kind: 'client', summary: `Cliente nuevo: ${base.name} (${created.code})` })
+    }
+    setSaving(false)
+    await onSaved()
+  }
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={editing ? `Editar ${editing.name}` : 'Nuevo cliente'} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 backdrop-blur-sm sm:items-center">
+      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-noche/10 bg-white p-5 dark:border-white/10 dark:bg-noche-800">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-naranja dark:text-gold">{editing ? `Código ${editing.code}` : 'Cliente nuevo'}</p>
+            <h3 className="font-display text-lg font-extrabold text-noche dark:text-white">{editing ? 'Editar cliente' : 'Datos del cliente'}</h3>
+            <p className="text-[9px] font-semibold text-noche/45 dark:text-papel/45">Casa principal y anexo atrás cuentan como clientes independientes.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar" className="rounded-xl border border-noche/15 p-2 text-noche/60 dark:border-white/15 dark:text-papel/60"><X size={17} aria-hidden /></button>
+        </div>
+        <div className="mt-3 grid gap-2">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Nombre completo *" className="input-base" aria-label="Nombre completo" />
+          <input value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={60} placeholder="Alias / apodo (opcional)" className="input-base" aria-label="Alias" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} inputMode="tel" placeholder="WhatsApp formato 58…" className="input-base" aria-label="WhatsApp" />
+          <div className="grid grid-cols-2 gap-2">
+            <input value={zone} onChange={(e) => setZone(e.target.value)} maxLength={80} placeholder="Zona / sector" className="input-base" aria-label="Zona" />
+            <input value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} inputMode="decimal" placeholder="Límite fiado USD" className="input-base" aria-label="Límite de fiado" />
+          </div>
+          <input value={addressRef} onChange={(e) => setAddressRef(e.target.value)} maxLength={200} placeholder="Referencia visual (casa azul, rejas negras, anexo del fondo…)" className="input-base" aria-label="Referencia visual" />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={captureGps} className="flex items-center gap-1.5 rounded-xl border border-noche/15 px-3 py-2 text-[11px] font-bold text-noche dark:border-white/15 dark:text-papel">
+              {gpsLat != null ? <CheckCircle2 size={14} className="text-emerald-500" aria-hidden /> : <Navigation size={14} aria-hidden />}
+              {gpsLat != null ? `GPS ${gpsLat.toFixed(5)}, ${gpsLng?.toFixed(5)}` : 'Capturar GPS actual'}
+            </button>
+            {gpsLat != null && <a href={`https://www.google.com/maps?q=${gpsLat},${gpsLng}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[11px] font-bold text-naranja dark:text-gold"><MapPin size={13} aria-hidden /> Ver mapa</a>}
+          </div>
+        </div>
+        {error && <p role="alert" className="mt-2 flex items-start gap-2 text-[11px] font-semibold text-red-600 dark:text-red-400"><AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden /> {error}</p>}
+        <button type="button" onClick={() => void submit()} disabled={saving || name.trim().length < 2} className="btn-gold mt-3 w-full !py-3.5" aria-busy={saving}>
+          {saving ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <CheckCircle2 size={17} aria-hidden />} {editing ? 'Guardar cambios' : 'Crear cliente'}
+        </button>
+      </div>
+    </div>
+  )
+}

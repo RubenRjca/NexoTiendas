@@ -10,6 +10,7 @@ import { HomeExplorer } from '@/components/home-explorer'
 import { CategoryRails } from '@/components/category-rails'
 import { whatsappLink, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/constants'
 import { StandaloneHome } from '@/components/standalone-home'
+import { MiniTienditasSection } from '@/components/mini/MiniTienditasSection'
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -129,6 +130,9 @@ export default function HomePage() {
         <div className="mt-12"><CategoryRails stores={SEED_STORES} /></div>
         <div className="mt-2 empty:hidden"><FeaturedCarousel stores={featured} /></div>
       </div>
+
+      {/* ══════════ MINI TIENDITAS NEXOVIA (ruta + fiado) ══════════ */}
+      <MiniTienditasSection />
 
       {/* ══════════ CTA PARA COMERCIOS ══════════ */}
       <section className="web-only relative overflow-hidden border-t border-white/10 bg-gradient-to-br from-noche-800 via-noche to-black py-14 text-papel">

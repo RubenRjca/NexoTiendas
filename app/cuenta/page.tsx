@@ -216,6 +216,13 @@ export default function CuentaPage() {
                   {tab === 'login' ? 'Entrar a mi cuenta' : 'Crear mi cuenta'}
                 </button>
                 {!configured && <p className="text-center text-[10px] text-noche/50 dark:text-papel/50">El formulario se activa al configurar Supabase (ver arriba).</p>}
+                <Link href="/mini" className="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-gold/35 bg-noche px-4 py-3 text-left text-papel transition hover:border-gold dark:border-gold/30">
+                  <span>
+                    <span className="block text-[9px] font-bold uppercase tracking-[0.25em] text-gold">Mini Tienditas Nexovia</span>
+                    <span className="block text-[11px] font-semibold text-papel/80">¿Vendes por ruta con fiado? Gestiona tu mini tienda, cobros y respaldos.</span>
+                  </span>
+                  <span aria-hidden className="shrink-0 font-display text-base font-extrabold text-gold">→</span>
+                </Link>
               </form>
             </>
           )}

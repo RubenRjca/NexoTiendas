@@ -16,6 +16,7 @@ import { AntiFraudPanel } from '@/components/admin/anti-fraud-panel'
 import { StoreMonogram } from '@/components/store-monogram'
 import { SERVICE_MODE_LABEL, ALL_SERVICE_MODES } from '@/lib/opening-hours'
 import type { CategoryId, Plan, ServiceMode, Store, OpeningBlock } from '@/types'
+import { MiniBackupButton } from '@/components/admin/mini-backup-button'
 
 type Backend = 'supabase' | 'memory'
 type ModalState = { mode: 'closed' } | { mode: 'edit'; store: Store } | { mode: 'new' }
@@ -118,6 +119,7 @@ export function AdminDashboard({ backend, initialStores, adminUser }: { backend:
             {backend === 'supabase' ? <Database size={12} aria-hidden /> : <MemoryStick size={12} aria-hidden />}
             {backend === 'supabase' ? 'Persistencia: Supabase' : 'Memoria (sin guardar)'}
           </span>
+          <MiniBackupButton />
           <button type="button" onClick={logout} className="btn-ghost !px-4 !py-2 text-xs"><LogOut size={15} aria-hidden /> Salir</button>
         </div>
       </div>

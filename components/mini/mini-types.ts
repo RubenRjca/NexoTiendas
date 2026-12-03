@@ -1,0 +1,41 @@
+// ── Tipos del módulo Mini Tienditas Nexovia ──────────────────────
+export type MiniStoreStatus = 'active' | 'en_ruta' | 'paused'
+export interface MiniStore {
+  id: string; slug: string; name: string; tagline: string; description: string
+  status: MiniStoreStatus; zones: string; route_days: string
+}
+export interface MiniProduct {
+  id: string; name: string; price_usd: number; unit: string; active: boolean; position: number
+}
+export interface MiniClient {
+  id: string; code: string; name: string; alias: string; phone: string
+  gps_lat: number | null; gps_lng: number | null; address_ref: string
+  zone: string; credit_limit_usd: number | null; next_due: string | null; created_at: string
+}
+export interface MiniOrderItem { name: string; qty: number; unitPrice: number; amount: number }
+export interface MiniOrder {
+  id: string; client_id: string; store_id: string
+  items: MiniOrderItem[]; items_summary: string
+  total_usd: number; bcv_rate: number; freq: string; due_date: string
+  voided: boolean; voided_at?: string | null; void_reason?: string
+  created_at: string
+}
+export interface MiniPayment {
+  id: string; client_id: string; store_id: string
+  amount_usd: number; bcv_rate: number; kind: 'abono' | 'completo'; note: string
+  voided: boolean; voided_at?: string | null; void_reason?: string
+  created_at: string
+}
+export interface MiniActivity { id: string; kind: string; summary: string; created_at: string }
+
+export interface MiniData {
+  store: MiniStore
+  products: MiniProduct[]
+  clients: MiniClient[]
+  orders: MiniOrder[]
+  payments: MiniPayment[]
+  bcvRate: number | null
+  bcvOfficialDate: string | null
+  bcvStale: boolean
+  reload: () => Promise<void>
+}
